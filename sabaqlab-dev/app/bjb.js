@@ -159,7 +159,7 @@ async function editor(main, src) {
     $$("[data-f]", c).forEach(i => i.oninput = () => { const f = i.dataset.f; DOC[f] = ["no", "quarter", "minutes"].includes(f) ? (i.value === "" ? "" : +i.value) : i.value; mark(); if (f === "quarter") render(); });
     $$("[data-m]", c).forEach(i => i.oninput = () => { DOC.meta[i.dataset.m] = i.value; mark(); });
     $("#gs", c).onchange = e => { const [g, s] = e.target.value.split("|"); DOC.grade = +g; DOC.subject = s; mark(); render(); };
-    $$("[data-add]", c).forEach(b => b.onclick = () => { DOC.items.push(blank(b.dataset.add)); mark(); drawTasks(); setTimeout(() => { const t = $$(".task", c).pop(); t && t.scrollIntoView({ behavior: "smooth", block: "center" }); const f = t && $("textarea,input", t); f && f.focus(); }, 50); });
+    $$("[data-add]", c).forEach(b => b.onclick = () => { DOC.items.push(blank(b.dataset.add)); mark(); drawTasks(); const t = $$(".task", c).pop(); if (t) { const f = $("[data-k=q]", t); f && f.focus({ preventScroll: true }); t.scrollIntoView({ behavior: "smooth", block: "center" }); } });
     $("#bPaste", c).onclick = pasteModal;
     $("#bSave", c).onclick = save;
     $("#bPrev", c).onclick = preview;
@@ -338,7 +338,7 @@ async function buildDocx(D, teacher) {
   const X = await loadDocx();
   const { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, AlignmentType, BorderStyle, ShadingType } = X;
   const FONT = "Times New Roman", W = 9638; // A4, 2 см жиек
-  const P = (runs, o = {}) => new Paragraph({ spacing: { after: o.after ?? 60, before: o.before ?? 0, line: 276 }, alignment: o.align, indent: o.indent ? { left: o.indent } : undefined, children: (Array.isArray(runs) ? runs : [runs]).map(r => typeof r === "string" ? new TextRun({ text: r, font: FONT, size: 24 }) : r) });
+  const P = (runs, o = {}) => new Paragraph({ spacing: { after: o.after ?? 60, before: o.before ?? 0, line: 276 }, alignment: o.align, keepNext: o.keep, indent: o.indent ? { left: o.indent } : undefined, children: (Array.isArray(runs) ? runs : [runs]).map(r => typeof r === "string" ? new TextRun({ text: r, font: FONT, size: 24 }) : r) });
   const R = (text, o = {}) => new TextRun({ text, font: FONT, size: o.size || 24, bold: o.b, italics: o.i, color: o.color });
   const bd = { style: BorderStyle.SINGLE, size: 4, color: "000000" };
   const borders = { top: bd, bottom: bd, left: bd, right: bd, insideHorizontal: bd, insideVertical: bd };
@@ -376,16 +376,16 @@ async function buildDocx(D, teacher) {
     if (teacher) body.push(P(R("Жауабы: " + answerText(it, idx), { i: true, color: "0A6B2E" }), { before: 40 }));
   });
   // дескрипторлар кестесі
-  body.push(P(R("Дескрипторлар және балл қою кестесі", { b: true }), { before: 300, after: 100 }));
-  const rows = [[cell("Тапсырма", 1300, { b: true, shade: true }), cell("Дескриптор. Білім алушы", W - 2500, { b: true, shade: true }), cell("Балл", 1200, { b: true, shade: true, align: AlignmentType.CENTER })]];
+  body.push(P(R("Дескрипторлар және балл қою кестесі", { b: true }), { before: 300, after: 100, keep: true }));
+  const rows = [[cell("Тапсырма", 1500, { b: true, shade: true, align: AlignmentType.CENTER }), cell("Дескриптор. Білім алушы", W - 2600, { b: true, shade: true }), cell("Балл", 1100, { b: true, shade: true, align: AlignmentType.CENTER })]];
   k = 0;
   D.items.forEach(it => {
     if (it.t === "info") return; k++;
     const dr = descRows(it);
-    dr.forEach((r, j) => rows.push([...(j === 0 ? [cell(String(k), 1300, { rowSpan: dr.length, align: AlignmentType.CENTER })] : []), cell(r.d, W - 2500), cell(String(r.p), 1200, { align: AlignmentType.CENTER })]));
+    dr.forEach((r, j) => rows.push([...(j === 0 ? [cell(String(k), 1500, { rowSpan: dr.length, align: AlignmentType.CENTER })] : []), cell(r.d, W - 2600), cell(String(r.p), 1100, { align: AlignmentType.CENTER })]));
   });
-  rows.push([cell(R("Жалпы балл", { b: true }), W - 1200, { span: 2, align: AlignmentType.RIGHT }), cell(R(String(total(D)), { b: true }), 1200, { align: AlignmentType.CENTER })]);
-  body.push(table([1300, W - 2500, 1200], rows));
+  rows.push([cell(R("Жалпы балл", { b: true }), W - 1100, { span: 2, align: AlignmentType.RIGHT }), cell(R(String(total(D)), { b: true }), 1100, { align: AlignmentType.CENTER })]);
+  body.push(table([1500, W - 2600, 1100], rows));
   const doc = new Document({ creator: "Sabaq Lab", title: h.title, styles: { default: { document: { run: { font: FONT, size: 24 } } } },
     sections: [{ properties: { page: { size: { width: 11906, height: 16838 }, margin: { top: 1134, bottom: 1134, left: 1134, right: 1134 } } }, children: body }] });
   const blob = await Packer.toBlob(doc);

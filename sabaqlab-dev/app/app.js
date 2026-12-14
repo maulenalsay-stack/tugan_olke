@@ -75,9 +75,12 @@ async function fileReq(body) {
 }
 async function downloadFile(path, name) {
   try {
-    const { url } = await fileReq({ path, op: "download", name });
-    const a = document.createElement("a"); a.href = url; a.rel = "noopener"; a.download = name; document.body.appendChild(a); a.click(); a.remove();
     toast("Жүктеліп жатыр: " + name, "ok");
+    const { url } = await fileReq({ path, op: "download", name });
+    let href = url, blob = null;
+    try { const r = await fetch(url); if (!r.ok) throw 0; blob = await r.blob(); href = URL.createObjectURL(blob) } catch (_) { }
+    const a = document.createElement("a"); a.href = href; a.rel = "noopener"; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    if (blob) setTimeout(() => URL.revokeObjectURL(href), 4000);
   } catch (e) { toast(e.message, "bad") }
 }
 
@@ -514,14 +517,17 @@ ROUTES["lib"] = async (main, [pid]) => {
         <div class="lact">
           ${l.html ? `<button class="btn sm" data-open="${l.id}">${ICON.play} Ашу</button><button class="btn light sm" data-dlh="${l.id}" title="Слайдты компьютерге жүктеу">${ICON.dl} HTML</button>` : ""}
           ${l.kmzh ? `<button class="btn light sm" data-dlk="${l.id}" title="ҚМЖ-ны Word-пен жүктеу">${ICON.doc} ҚМЖ</button>` : ""}
-          ${nv ? `<button class="btn light sm" data-vis="${l.id}">${ICON.img}</button>` : ""}
+          ${nv ? `<button class="btn light sm" data-vis="${l.id}" title="Көрнекілік">${ICON.img} Көрнекілік</button>` : ""}
         </div></div>`;
     }
     $("#lList").innerHTML = html + "</div>";
     $$("[data-open]", c).forEach(b => { b.onclick = () => go("v/" + b.dataset.open); b.onkeydown = e => { if (e.key === "Enter") go("v/" + b.dataset.open) } });
     $$("[data-dlh]", c).forEach(b => b.onclick = () => { const l = L.find(x => x.id === b.dataset.dlh); downloadFile(l.html, lessonFileName(l, "html")) });
     $$("[data-dlk]", c).forEach(b => b.onclick = () => { const l = L.find(x => x.id === b.dataset.dlk); downloadFile(l.kmzh, "ҚМЖ_" + lessonFileName(l, "docx")) });
-    $$("[data-vis]", c).forEach(b => b.onclick = () => go("vis/" + cur.id + "/" + b.dataset.vis));
+    $$("[data-vis]", c).forEach(b => b.onclick = () => {
+      const vs = vis.filter(v => v.lesson === b.dataset.vis), l = L.find(x => x.id === b.dataset.vis);
+      if (vs.length === 1 && /html/.test(vs[0].mime)) openVisual(vs[0], l); else go("vis/" + cur.id + "/" + b.dataset.vis);
+    });
   }
   draw();
 };
@@ -542,18 +548,22 @@ ROUTES["v"] = async (main, [id]) => {
   openViewer(l, sib);
 };
 function openFree(l) { openViewer({ ...l, html: l.fp, t: l.t, free: true }, []); }
+function openVisual(v, l) {
+  const nm = (l ? `${l.g}-сынып_${SUBJ_SHORT[l.s]}_${l.q}т_${String(l.n).padStart(2, "0")}_` : "") + "Көрнекілік_" + v.t.replace(/[«»"“”„'?!:;,.\\/|*<>]/g, "").replace(/\s+/g, "_").slice(0, 50) + "." + v.path.split(".").pop();
+  openViewer({ id: "vis" + v.id, html: v.path, t: v.t, g: v.g, s: v.s, q: v.q || (l && l.q), n: l && l.n, k: "lesson", isVis: true, dlName: nm }, []);
+}
 async function openViewer(l, sib) {
   closeViewer(true);
   const i = sib.findIndex(x => x.id === l.id), prev = sib[i - 1], next = sib[i + 1];
   const el = document.createElement("div"); el.className = "viewer"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", l.t);
   el.innerHTML = `<div class="vbar">
     <button class="icon-btn" id="vClose" aria-label="Жабу">${ICON.x}</button>
-    <div class="t">${esc(l.t)}<small>${l.g}-сынып · ${SUBJ[l.s]} · ${l.q}-тоқсан · ${l.k === "lesson" ? l.n + "-сабақ" : KIND[l.k]}${l.free ? " · тегін үлгі" : ""}</small></div>
+    <div class="t">${esc(l.t)}<small>${l.isVis ? "Көрнекілік · " : ""}${l.g}-сынып · ${SUBJ[l.s]}${l.q ? " · " + l.q + "-тоқсан" : ""}${l.n ? " · " + (l.k === "lesson" ? l.n + "-сабақ" : KIND[l.k]) : ""}${l.free ? " · тегін үлгі" : ""}</small></div>
     ${sib.length ? `<button class="btn light sm" id="vPrev" ${prev ? "" : "disabled"}>${ICON.left}<span class="hide-sm">Алдыңғы</span></button><button class="btn light sm" id="vNext" ${next ? "" : "disabled"}><span class="hide-sm">Келесі</span>${ICON.right}</button>` : ""}
     <button class="btn light sm" id="vFull" title="Толық экран">${ICON.full}</button>
     ${l.free ? `<button class="btn gold sm" id="vBuy">${ICON.cart} Сатып алу</button>` : `
     <button class="btn light sm" id="vNew" title="Жаңа бетте ашу">${ICON.ext}</button>
-    <button class="btn light sm" id="vDl">${ICON.dl} HTML</button>${l.kmzh ? `<button class="btn gold sm" id="vK">${ICON.doc} ҚМЖ</button>` : ""}`}
+    ${l.isVis ? `<button class="btn light sm" id="vPr" title="Басып шығару">Басып шығару</button>` : ""}<button class="btn light sm" id="vDl">${ICON.dl} ${l.isVis ? "Жүктеу" : "HTML"}</button>${l.kmzh ? `<button class="btn gold sm" id="vK">${ICON.doc} ҚМЖ</button>` : ""}`}
   </div><div class="vframe"><div class="vload"><div><div class="spin"></div>Сабақ жүктеліп жатыр…</div></div></div>`;
   document.body.appendChild(el); document.body.style.overflow = "hidden";
   const onk = e => { if (e.target.tagName === "INPUT") return; if (e.key === "Escape" && !document.fullscreenElement) back(); };
@@ -565,7 +575,7 @@ async function openViewer(l, sib) {
   $("#vFull", el).onclick = () => { const f = $(".vframe", el); (f.requestFullscreen || f.webkitRequestFullscreen).call(f) };
   if (l.free) $("#vBuy", el).onclick = () => { closeViewer(); addToCart(`g${l.g}-${l.s}`) };
   else {
-    $("#vDl", el).onclick = () => downloadFile(l.html, lessonFileName(l, "html"));
+    $("#vDl", el).onclick = () => downloadFile(l.html, l.dlName || lessonFileName(l, "html"));
     if (l.kmzh) $("#vK", el).onclick = () => downloadFile(l.kmzh, "ҚМЖ_" + lessonFileName(l, "docx"));
   }
   try {
@@ -579,6 +589,7 @@ async function openViewer(l, sib) {
     fr.setAttribute("title", l.t); fr.src = bu;
     $(".vframe", el).replaceChildren(fr); setTimeout(() => fr.focus(), 300);
     const nw = $("#vNew", el); if (nw) nw.onclick = () => window.open(bu, "_blank");
+    const pr = $("#vPr", el); if (pr) pr.onclick = () => { const w = window.open(bu, "_blank"); if (w) w.addEventListener("load", () => setTimeout(() => w.print(), 400)); };
   } catch (e) {
     $(".vframe", el).innerHTML = `<div class="vload"><div style="text-align:center;max-width:420px"><p style="margin-bottom:14px">${esc(e.message)}</p><button class="btn gold" onclick="closeViewer()">Жабу</button></div></div>`;
   }
@@ -601,20 +612,29 @@ ROUTES["vis"] = async (main, [pid, lid]) => {
   const groups = {}; for (const v of V) { const k = v.q ? v.q + "-тоқсан" : "Жалпы"; (groups[k] = groups[k] || []).push(v); }
   $("#gal").innerHTML = Object.entries(groups).map(([k, vs]) => `<div class="sec-h"><h3>${k}</h3></div><div class="gal">${vs.map(v => {
     const l = v.lesson ? LIB.lessons.find(x => x.id === v.lesson) : null;
-    return `<div class="vis"><div class="im" data-im="${v.id}"><span class="ph">жүктелуде…</span></div><div class="b"><b>${esc(v.t)}</b>${l ? `<span class="muted small">${l.q}.${lessonNo(l)} · ${esc(l.t)}</span>` : ""}
-      <div class="row"><button class="btn light xs" data-vdl="${v.id}">${ICON.dl} Жүктеу</button></div></div></div>`;
+    const h = /html/.test(v.mime);
+    return `<div class="vis ${h ? "html" : ""}"><div class="im" data-im="${v.id}">${h ? `<div class="hv"><span>${l ? l.q + "." + lessonNo(l) : "A4"}</span><small>Көрнекілік · A4</small></div>` : `<span class="ph">жүктелуде…</span>`}</div><div class="b"><b>${esc(v.t)}</b>${l ? `<span class="muted small">${l.q}.${lessonNo(l)} · ${esc(l.t)}</span>` : ""}
+      <div class="row">${h ? `<button class="btn xs" data-vop="${v.id}">${ICON.play} Ашу</button>` : ""}<button class="btn light xs" data-vdl="${v.id}">${ICON.dl} Жүктеу</button></div></div></div>`;
   }).join("")}</div>`).join("");
   // кішкентай суреттер (thumb) — бір сұраныспен
-  const thumbs = V.map(v => thumbPath(v.path));
+  const IV = V.filter(v => !/html/.test(v.mime));
+  $$("[data-vop]", c).forEach(b => b.onclick = () => { const v = V.find(x => x.id == b.dataset.vop); openVisual(v, LIB.lessons.find(x => x.id === v.lesson)) });
+  for (const v of V.filter(v => /html/.test(v.mime))) { const el = $(`[data-im="${v.id}"]`); if (el) el.onclick = () => openVisual(v, LIB.lessons.find(x => x.id === v.lesson)); }
+  $$("[data-vdl]", c).forEach(b => b.onclick = () => { const v = V.find(x => x.id == b.dataset.vdl); downloadFile(v.path, v.t.replace(/[\\/:*?"<>|]/g, "") + "." + (v.path.split(".").pop())) });
   let urls = {};
-  try { urls = (await fileReq({ op: "thumb", paths: [...thumbs, ...V.map(v => v.path)] })).urls || {} } catch (e) { toast(e.message, "bad") }
-  for (const v of V) {
+  const HV = V.filter(v => /html/.test(v.mime));
+  if (V.length) try { urls = (await fileReq({ op: "thumb", paths: [...V.map(v => thumbPath(v.path)), ...IV.map(v => v.path)] })).urls || {} } catch (e) { toast(e.message, "bad") }
+  // HTML көрнекіліктің алдын ала көрінісі (бар болса): сурет жүктелсе ғана қойылады
+  for (const v of HV) {
+    const u = urls[thumbPath(v.path)], el = $(`[data-im="${v.id}"]`); if (!u || !el) continue;
+    const im = new Image(); im.onload = () => { el.style.backgroundImage = `url("${u}")`; el.classList.add("shot"); el.innerHTML = ""; }; im.src = u;
+  }
+  for (const v of IV) {
     const el = $(`[data-im="${v.id}"]`); if (!el) continue;
     const u = urls[thumbPath(v.path)] || urls[v.path];
     if (u) { el.style.backgroundImage = `url("${u}")`; el.innerHTML = ""; } else el.innerHTML = `<span class="ph">сурет жоқ</span>`;
-    el.onclick = () => lightbox(V, V.indexOf(v), urls);
+    el.onclick = () => lightbox(IV, IV.indexOf(v), urls);
   }
-  $$("[data-vdl]", c).forEach(b => b.onclick = () => { const v = V.find(x => x.id == b.dataset.vdl); downloadFile(v.path, v.t.replace(/[\\/:*?"<>|]/g, "") + "." + (v.path.split(".").pop())) });
 };
 const thumbPath = p => p.replace(/\.[a-z0-9]+$/i, "") + ".t.webp";
 function lightbox(V, i, urls) {
