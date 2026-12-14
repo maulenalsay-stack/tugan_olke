@@ -246,7 +246,7 @@ begin
 end $$;
 
 create or replace function sl_check_login(p_login text) returns text
-language plpgsql immutable as $$
+language plpgsql immutable set search_path = public as $$
 declare l text := lower(trim(coalesce(p_login,'')));
 begin
   if l !~ '^[a-z0-9._-]{3,32}$' then raise exception 'BAD_LOGIN_FORMAT'; end if;
