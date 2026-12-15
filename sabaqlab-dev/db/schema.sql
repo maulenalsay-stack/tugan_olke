@@ -180,8 +180,8 @@ insert into sl_products(id, kind, grade, subject, publisher, title, price, sort)
   ('g7-ad','subject',7,'ad','Арман-ПВ','7-сынып · Қазақ әдебиеті',3000,72),
   ('g8-kt','subject',8,'kt','Арман-ПВ','8-сынып · Қазақ тілі',3000,81),
   ('g8-ad','subject',8,'ad','Арман-ПВ','8-сынып · Қазақ әдебиеті',3000,82),
-  ('g9-kt','subject',9,'kt','Атамұра','9-сынып · Қазақ тілі',3000,91),
-  ('g9-ad','subject',9,'ad','Атамұра','9-сынып · Қазақ әдебиеті',3000,92)
+  ('g9-kt','subject',9,'kt','Арман-ПВ','9-сынып · Қазақ тілі',3000,91),
+  ('g9-ad','subject',9,'ad','Арман-ПВ','9-сынып · Қазақ әдебиеті',3000,92)
 on conflict (id) do nothing;
 insert into sl_products(id, kind, title, descr, price, includes, sort) values
   ('b-g5','bundle','5-сынып · екі пән','Қазақ тілі + Қазақ әдебиеті',5000,'{g5-kt,g5-ad}',10),
