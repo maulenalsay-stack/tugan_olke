@@ -17,7 +17,7 @@ async function file(body) {
 }
 const thumbPath = p => p.replace(/\.[a-z0-9]+$/i, '') + '.t.webp';
 (async () => {
-  TOKEN = (await rpc('login', { p_login: login, p_password: password })).token;
+  TOKEN = login === '-' ? password : (await rpc('login', { p_login: login, p_password: password })).token;
   const lib = await rpc('my_library', { p_token: TOKEN });
   let V = lib.visuals.filter(v => /html/.test(v.mime));
   if (flag !== '--force') {
@@ -50,6 +50,6 @@ const thumbPath = p => p.replace(/\.[a-z0-9]+$/i, '') + '.t.webp';
     process.stdout.write(`\r${++i}/${V.length} ${v.path}   `);
   }
   await b.close();
-  await rpc('logout', { p_token: TOKEN });
+  if (login !== '-') await rpc('logout', { p_token: TOKEN });
   console.log('\nдайын');
 })().catch(e => { console.error('\nҚАТЕ:', e.message); process.exit(1); });
