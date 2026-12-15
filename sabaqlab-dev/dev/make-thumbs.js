@@ -1,5 +1,5 @@
 // Sabaq Lab: HTML көрнекіліктердің алдын ала көрінісін (<path>.t.webp) жасап, қоймаға жүктейді.
-// node make-thumbs.js <api> <key> <login> <password> [--force]
+// node make-thumbs.js <api> <key> <login> <password> [--force | --force=<жол-префиксі>]
 // Әр көрнекілік A4 енімен (794px) ашылып, жоғарғы 4:3 бөлігі суретке түсіріледі.
 const { chromium } = require(process.env.PW || 'playwright');
 const [api, key, login, password, flag] = process.argv.slice(2);
@@ -20,7 +20,9 @@ const thumbPath = p => p.replace(/\.[a-z0-9]+$/i, '') + '.t.webp';
   TOKEN = login === '-' ? password : (await rpc('login', { p_login: login, p_password: password })).token;
   const lib = await rpc('my_library', { p_token: TOKEN });
   let V = lib.visuals.filter(v => /html/.test(v.mime));
-  if (flag !== '--force') {
+  // --force=<prefix>: тек осы жолдан басталатын көрнекіліктерді қайта жасау (мысалы --force=g6/ad/)
+  if (flag && flag.startsWith('--force=')) V = V.filter(v => v.path.startsWith(flag.slice(8)));
+  else if (flag !== '--force') {
     const have = (await file({ op: 'thumb', paths: V.map(v => thumbPath(v.path)) })).urls || {};
     V = V.filter(v => !have[thumbPath(v.path)]);
   }
