@@ -24,7 +24,8 @@ const subjOf = s => /әдеб|adebiet/i.test(s) ? 'ad' : 'kt';
 const pad = n => String(n).padStart(2, '0');
 const titleOf = f => { const m = fs.readFileSync(f, 'utf8').slice(0, 5000).match(/<title>([^<]+)/i); return m ? m[1].trim() : ''; };
 (async () => {
-  TOKEN = (await rpc('login', { p_login: login, p_password: password })).token;
+  // login '-' болса, password орнына дайын әкімші токені беріледі
+  TOKEN = login === '-' ? password : (await rpc('login', { p_login: login, p_password: password })).token;
   const meta = metaFile ? JSON.parse(fs.readFileSync(metaFile, 'utf8')) : [];
   const secOf = (s, q, n) => (meta.find(x => subjOf(x.subject) === s && x.quarter === q && x.n === n) || {}).section || '';
   // ---- сабақтар ----
@@ -69,6 +70,6 @@ const titleOf = f => { const m = fs.readFileSync(f, 'utf8').slice(0, 5000).match
     }
     console.log();
   }
-  await rpc('logout', { p_token: TOKEN });
+  if (login !== '-') await rpc('logout', { p_token: TOKEN });
   console.log('дайын');
 })().catch(e => { console.error('\nҚАТЕ:', e.message); process.exit(1); });
