@@ -136,7 +136,11 @@ async function lib(force) { if (LIB && !force) return LIB; LIB = await rpc("my_l
 async function me(force) { if (ME && !force) return ME; ME = await rpc("me", { p_token: S.token }); return ME; }
 const prodById = id => PUB.products.find(p => p.id === id);
 const subjProducts = () => PUB.products.filter(p => p.kind === "subject");
-const pubLessons = (g, s) => PUB.lessons.filter(l => l.g === g && l.s === s);
+// баспа: өнімнің pk-сы ('' — негізгі, 'ata' — Атамұра) сабақтың p-сына сәйкес келеді
+const inProd = (x, p) => x.g === p.grade && x.s === p.subject && (x.p || "") === (p.pk || "");
+const prodOf = x => subjProducts().find(p => inProd(x, p));
+const prodLabel = p => `${p.grade}-сынып · ${SUBJ[p.subject]}${p.pk ? " · " + p.publisher : ""}`;
+const pubLessons = p => PUB.lessons.filter(l => inProd(l, p));
 
 /* баға: таңдалған пәндерге ең тиімді жиынтықты табу */
 function quote(sel) {
@@ -288,7 +292,7 @@ ROUTES[""] = async (main) => {
   // сынып қойындылары
   const drawGrade = g => {
     $$("#gTabs .gtab").forEach(b => b.setAttribute("aria-selected", +b.dataset.g === g));
-    $("#gCards").innerHTML = ["kt", "ad"].map(s => subjCard(g, s)).join("");
+    $("#gCards").innerHTML = subjProducts().filter(p => p.grade === g).map(subjCard).join("");
   };
   $$("#gTabs .gtab").forEach(b => b.onclick = () => drawGrade(+b.dataset.g));
   drawGrade(5);
@@ -297,10 +301,10 @@ ROUTES[""] = async (main) => {
   if (PUB.offline) toast(PUB.offline, "bad");
 };
 
-function subjCard(g, s) {
-  const p = PUB.products.find(x => x.kind === "subject" && x.grade === g && x.subject === s);
-  const L = pubLessons(g, s), q3 = L.filter(l => l.q === 3).length, q4 = L.filter(l => l.q === 4).length;
-  const vis = (PUB.visual_counts || {})[g + "-" + s] || 0;
+function subjCard(p) {
+  const g = p.grade, s = p.subject;
+  const L = pubLessons(p), q3 = L.filter(l => l.q === 3).length, q4 = L.filter(l => l.q === 4).length;
+  const vis = (PUB.visual_counts || {})[g + "-" + s + (p.pk ? "-" + p.pk : "")] || 0;
   const free = L.find(l => l.f);
   return `<article class="subj ${s}">
     <div class="row"><span class="tag ${s}">${SUBJ[s]}</span>${p && p.publisher ? `<span class="tag">${esc(p.publisher)}</span>` : ""}${L.length ? `<span class="tag ok">Дайын</span>` : `<span class="tag warn">Дайындалуда</span>`}</div>
@@ -309,7 +313,7 @@ function subjCard(g, s) {
     ${L.length ? `<ul class="lst">${L.slice(0, 8).map(l => `<li><span>${l.q}.${lessonNo(l)}</span>${esc(l.t)}</li>`).join("")}</ul>` : `<p class="muted small">Сабақтар осы пәнге кезең-кезеңімен қосылады.</p>`}
     <div class="foot">
       ${p ? `<span class="price">${money(p.price)} <small>/ 2 тоқсан</small></span>` : ""}<span class="sp"></span>
-      ${L.length ? `<button class="btn light sm" data-go="p/${g}-${s}">Тізімді көру</button>` : ""}
+      ${L.length ? `<button class="btn light sm" data-go="p/${p.id}">Тізімді көру</button>` : ""}
       ${free ? `<button class="btn ghost sm" onclick="openFree(PUB.lessons.find(l=>l.id==='${free.id}'))">${ICON.play} Тегін сабақ</button>` : ""}
       ${p ? `<button class="btn gold sm" onclick="addToCart('${p.id}')">Таңдау</button>` : ""}
     </div></article>`;
@@ -325,14 +329,15 @@ function drawPicker(sel, owned = new Set(), mount = { pick: "#pickBox", cart: "#
   const subjIds = subjProducts().map(p => p.id);
   const allFull = subjIds.reduce((a, id) => a + prodById(id).price, 0);
   const allOn = subjIds.filter(id => !owned.has(id)).every(id => sel.has(id)) && subjIds.some(id => !owned.has(id));
-  pk.innerHTML = GRADES.map(g => {
+  const rows = []; for (const g of GRADES) for (const k of [...new Set(subjProducts().filter(p => p.grade === g).map(p => p.pk || ""))]) rows.push([g, k]);
+  pk.innerHTML = rows.map(([g, k]) => {
     const row = ["kt", "ad"].map(s => {
-      const p = PUB.products.find(x => x.kind === "subject" && x.grade === g && x.subject === s); if (!p) return "<div></div>";
-      const n = pubLessons(g, s).length, own = owned.has(p.id);
+      const p = subjProducts().find(x => x.grade === g && x.subject === s && (x.pk || "") === k); if (!p) return "<div></div>";
+      const n = pubLessons(p).length, own = owned.has(p.id);
       return `<label class="chk ${s} ${n ? "" : "soon"}"><input type="checkbox" value="${p.id}" ${sel.has(p.id) || own ? "checked" : ""} ${own ? "disabled" : ""}><span class="box">${ICON.check}</span>
         <span class="t"><b>${SUBJ[s]}</b><small>${own ? "Сізде бар" : (n ? n + " сабақ · " : "дайындалуда · ") + money(p.price)}</small></span></label>`;
     }).join("");
-    const pubr = (PUB.products.find(x => x.kind === "subject" && x.grade === g) || {}).publisher || "";
+    const pubr = (subjProducts().find(x => x.grade === g && (x.pk || "") === k) || {}).publisher || "";
     return `<div class="pick-row"><div class="g">${g}-сынып<small>${esc(pubr)}</small></div>${row}</div>`;
   }).join("") + (all && owned.size === 0 ? `<label class="pick-all"><input type="checkbox" id="pkAll" ${allOn ? "checked" : ""}><span class="box">${ICON.check}</span>
       <span><b>${esc(all.title)}</b><small>${esc(all.descr || "")}</small></span><span class="pr"><s>${money(allFull)}</s>${money(all.price)}</span></label>` : "");
@@ -404,9 +409,9 @@ function footer() {
 /* ---------- пәннің ашық тізімі ---------- */
 ROUTES["p"] = async (main, [key]) => {
   await pub();
-  const [g, s] = (key || "").split("-"); const G = +g;
-  const L = pubLessons(G, s), p = PUB.products.find(x => x.kind === "subject" && x.grade === G && x.subject === s);
-  if (!p) { go(""); return; }
+  // кілт: өнім id-сі (g5-kt, g5-kt-ata) немесе ескі «5-kt»
+  const p = prodById(key || "") || prodById("g" + (key || "")); if (!p || p.kind !== "subject") { go(""); return; }
+  const G = p.grade, s = p.subject, L = pubLessons(p);
   const byQ = [3, 4].map(q => ({ q, ls: L.filter(l => l.q === q) })).filter(x => x.ls.length);
   main.innerHTML = `<div class="wrap" style="padding-top:28px;padding-bottom:60px">
     <button class="btn ghost sm" data-go="">${ICON.left} Басты бет</button>
@@ -470,7 +475,7 @@ function myProducts() {
   // қолжетімді сынып-пәндер: LIB-тегі сабақтар + сатып алынған өнімдер
   const acc = new Set((ME && ME.access) || []);
   const adm = S.role === "admin";
-  return subjProducts().map(p => ({ ...p, own: adm || acc.has(p.id), n: LIB.lessons.filter(l => l.g === p.grade && l.s === p.subject).length }));
+  return subjProducts().map(p => ({ ...p, own: adm || acc.has(p.id), n: LIB.lessons.filter(l => inProd(l, p)).length }));
 }
 ROUTES["lib"] = async (main, [pid]) => {
   const c = shell(main, "lib");
@@ -483,11 +488,11 @@ ROUTES["lib"] = async (main, [pid]) => {
   }
   const cur = own.find(p => p.id === pid) || own.find(p => p.id === LIB_STATE.prod) || own.find(p => p.n) || own[0];
   LIB_STATE.prod = cur.id;
-  const L = LIB.lessons.filter(l => l.g === cur.grade && l.s === cur.subject);
-  const vis = LIB.visuals.filter(v => v.g === cur.grade && v.s === cur.subject);
+  const L = LIB.lessons.filter(l => inProd(l, cur));
+  const vis = LIB.visuals.filter(v => inProd(v, cur));
   const qs = [...new Set(L.map(l => l.q))].sort();
   c.innerHTML = `<div class="page-h"><div><h1>Менің сабақтарым</h1><p>Сабақты ашу үшін атауын басыңыз. HTML мен ҚМЖ-ны компьютерге жүктеп алуға болады.</p></div></div>
-    <div class="prod-tabs" role="tablist">${own.map(p => `<button class="ptab ${p.subject}" role="tab" aria-selected="${p.id === cur.id}" data-p="${p.id}"><i></i>${p.grade}-сынып · ${SUBJ[p.subject]} <small>${p.n}</small></button>`).join("")}
+    <div class="prod-tabs" role="tablist">${own.map(p => `<button class="ptab ${p.subject}" role="tab" aria-selected="${p.id === cur.id}" data-p="${p.id}"><i></i>${esc(prodLabel(p))} <small>${p.n}</small></button>`).join("")}
       ${prods.some(p => !p.own) && S.role !== "admin" ? `<button class="ptab lock" data-go="shop">${ICON.plus.replace("<svg", '<svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4"')}Пән қосу</button>` : ""}</div>
     <div class="toolbar">
       <div class="seg" id="qSeg"><button aria-pressed="${!LIB_STATE.q}" data-q="0">Барлығы</button>${qs.map(q => `<button aria-pressed="${LIB_STATE.q === q}" data-q="${q}">${q}-тоқсан</button>`).join("")}</div>
@@ -542,9 +547,9 @@ ROUTES["v"] = async (main, [id]) => {
   if (!S) { go("login"); return; }
   await Promise.all([pub(), lib(), me()]);
   const l = LIB.lessons.find(x => x.id === id);
-  if (!main.querySelector(".shell")) await ROUTES["lib"](main, [l ? `g${l.g}-${l.s}` : ""]);
+  if (!main.querySelector(".shell")) await ROUTES["lib"](main, [l ? (prodOf(l) || {}).id || "" : ""]);
   if (!l) { toast("Бұл сабаққа рұқсат жоқ", "bad"); go("lib"); return; }
-  const sib = LIB.lessons.filter(x => x.g === l.g && x.s === l.s && x.html);
+  const sib = LIB.lessons.filter(x => x.g === l.g && x.s === l.s && (x.p || "") === (l.p || "") && x.html);
   openViewer(l, sib);
 };
 function openFree(l) { openViewer({ ...l, html: l.fp, t: l.t, free: true }, []); }
@@ -600,13 +605,13 @@ ROUTES["vis"] = async (main, [pid, lid]) => {
   const c = shell(main, "vis");
   await Promise.all([pub(), lib(), me()]);
   const own = myProducts().filter(p => p.own);
-  const withVis = own.map(p => ({ ...p, v: LIB.visuals.filter(v => v.g === p.grade && v.s === p.subject) }));
+  const withVis = own.map(p => ({ ...p, v: LIB.visuals.filter(v => inProd(v, p)) }));
   const cur = withVis.find(p => p.id === pid) || withVis.find(p => p.v.length) || withVis[0];
   if (!cur) { c.innerHTML = `<div class="page-h"><div><h1>Көрнекіліктер</h1></div></div><div class="empty"><h3>Әзірге ашық пән жоқ</h3><button class="btn gold" data-go="shop">Пән таңдау</button></div>`; return; }
   let V = cur.v; const lesson = lid ? LIB.lessons.find(l => l.id === lid) : null;
   if (lesson) V = V.filter(v => v.lesson === lid);
   c.innerHTML = `<div class="page-h"><div><h1>Көрнекіліктер</h1><p>${lesson ? "Сабақ: " + esc(lesson.t) : "Тақтаға шығаруға және басып шығаруға арналған суреттер"}</p></div>${lesson ? `<span class="sp"></span><button class="btn light sm" data-go="vis/${cur.id}">Барлық көрнекілік</button>` : ""}</div>
-    <div class="prod-tabs">${withVis.map(p => `<button class="ptab ${p.subject}" aria-selected="${p.id === cur.id}" data-go="vis/${p.id}"><i></i>${p.grade}-сынып · ${SUBJ[p.subject]} <small>${p.v.length}</small></button>`).join("")}</div>
+    <div class="prod-tabs">${withVis.map(p => `<button class="ptab ${p.subject}" aria-selected="${p.id === cur.id}" data-go="vis/${p.id}"><i></i>${esc(prodLabel(p))} <small>${p.v.length}</small></button>`).join("")}</div>
     <div id="gal"></div>`;
   if (!V.length) { $("#gal").innerHTML = `<div class="empty"><h3>Көрнекіліктер дайындалуда</h3><p>Бұл пәнге суреттер жақында қосылады.</p></div>`; return; }
   const groups = {}; for (const v of V) { const k = v.q ? v.q + "-тоқсан" : "Жалпы"; (groups[k] = groups[k] || []).push(v); }
