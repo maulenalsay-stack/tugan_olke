@@ -204,6 +204,10 @@ on conflict (id) do nothing;
 insert into sl_products(id, kind, title, descr, price, includes, sort) values
   ('b-g5-ata','bundle','5-сынып · екі пән · Атамұра','Қазақ тілі + Қазақ әдебиеті (Атамұра)',5000,'{g5-kt-ata,g5-ad-ata}',10)
 on conflict (id) do nothing;
+-- Толық пакетке Атамұра да кіреді
+update sl_products set includes = includes || array['g5-kt-ata','g5-ad-ata'],
+       descr = 'Бес сыныптың екі пәні де + 5-сынып Атамұра (12 пән)'
+ where id = 'b-all' and not ('g5-kt-ata' = any(includes));
 
 -- ============================================================
 -- Көмекші функциялар (сырттан шақырылмайды)
