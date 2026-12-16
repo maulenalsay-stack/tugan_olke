@@ -1,4 +1,4 @@
-/* Sabaq Lab — дизайн жүйесі
+/* Ертең — дизайн жүйесі
    Дауыс: сенімді, ұқыпты, мұғалімнің уақытын бағалайтын кәсіби құрал
    Түс: терең көк #0f2550 (негіз), алтын #f2b544 (екпін), қағаз #f6f4ee (фон)
    Пәндер: қазақ тілі — көк #1d5bd8, әдебиет — терракота #c2410c
@@ -252,10 +252,10 @@ svg{display:block}
 .faq details p{padding:0 0 18px;color:var(--ink2)}
 
 /* ---------- footer ---------- */
-.foot{background:#0b1b3d;color:#b8c3dc;padding:44px 0 34px;font-size:14px}
-.foot .row{align-items:flex-start;gap:30px}
-.foot .logo-txt{color:#fff}
-.foot a{color:#fff}
+footer.foot{background:#0b1b3d;color:#b8c3dc;padding:44px 0 34px;font-size:14px}
+footer.foot .row{align-items:flex-start;gap:30px}
+footer.foot .logo-txt{color:#fff}
+footer.foot a{color:#fff}
 
 /* ---------- формалар ---------- */
 .field{display:grid;gap:6px;margin-bottom:14px}

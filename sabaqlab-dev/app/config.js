@@ -1,4 +1,4 @@
-// Sabaq Lab баптаулары. Supabase жобасы ашылғанда осы екі жолды толтырыңыз:
+// Ертең баптаулары. Supabase жобасы ашылғанда осы екі жолды толтырыңыз:
 //   api — жобаның мекенжайы (Project Settings → API → Project URL)
 //   key — publishable (anon) кілті (Project Settings → API Keys)
 // Жергілікті сынақта (localhost) сайт өз серверіне қосылады; ?live деп ашса — нақты Supabase-ке.

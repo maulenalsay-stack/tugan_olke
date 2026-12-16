@@ -1,4 +1,4 @@
-// Sabaq Lab: HTML көрнекіліктердің алдын ала көрінісін (<path>.t.webp) жасап, қоймаға жүктейді.
+// Ертең (бұрынғы Sabaq Lab): HTML көрнекіліктердің алдын ала көрінісін (<path>.t.webp) жасап, қоймаға жүктейді.
 // node make-thumbs.js <api> <key> <login> <password> [--force | --force=<жол-префиксі>]
 // Әр көрнекілік A4 енімен (794px) ашылып, жоғарғы 4:3 бөлігі суретке түсіріледі.
 const { chromium } = require(process.env.PW || 'playwright');

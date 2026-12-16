@@ -1,4 +1,4 @@
-/* Sabaq Lab — негізгі қосымша: API, бағыттау, басты бет, сатып алу, кіру, мұғалім кабинеті, сабақ көру, көрнекіліктер */
+/* Ертең — негізгі қосымша: API, бағыттау, басты бет, сатып алу, кіру, мұғалім кабинеті, сабақ көру, көрнекіліктер */
 "use strict";
 const CFG = window.SL_CONFIG;
 const $ = (s, r = document) => r.querySelector(s);
@@ -221,7 +221,7 @@ ROUTES[""] = async (main) => {
     </div>
     <div class="hero-art" aria-hidden="true">
       <div class="mk-badge"><b>●</b> Сабақ 12 / 86</div>
-      <div class="mk mk-slide"><div class="bar"><i></i><i></i><i></i><span>SABAQ LAB · 5-СЫНЫП</span></div>
+      <div class="mk mk-slide"><div class="bar"><i></i><i></i><i></i><span>ЕРТЕҢ · 5-СЫНЫП</span></div>
         <div class="in"><div><div class="k">Жаңа тақырып</div><div class="t">Зат есімнің мағыналық түрлері</div><div class="ln"></div><div class="ln s"></div><div class="ln"></div></div><div class="pic"></div></div></div>
       <div class="mk mk-doc"><div class="h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/></svg>ҚМЖ · Word</div>
         <table><tr><td>Оқу мақсаты</td><td>5.4.2.2</td></tr><tr><td>Бағалау</td><td>дескриптор</td></tr><tr><td>Саралау</td><td></td></tr><tr><td>Рефлексия</td><td></td></tr></table></div>
@@ -377,7 +377,7 @@ function buyModal(q, forUser) {
 function payModal(r, args) {
   const st = PUB.settings;
   const titles = r.items.map(id => prodById(id).title).join(", ");
-  const msg = `Сәлеметсіз бе! Sabaq Lab өтінімі №${r.id}.\n${titles}\nСомасы: ${money(r.total)}.\nKaspi-мен аудардым, чекті жіберіп отырмын.\nАты-жөнім: ${args.p_name}${args.p_school ? ", " + args.p_school : ""}`;
+  const msg = `Сәлеметсіз бе! Ертең өтінімі №${r.id}.\n${titles}\nСомасы: ${money(r.total)}.\nKaspi-мен аудардым, чекті жіберіп отырмын.\nАты-жөнім: ${args.p_name}${args.p_school ? ", " + args.p_school : ""}`;
   const wa = waLink(st.contact_phone, msg);
   modal(`<div class="mh"><div><span class="tag ok">Өтінім №${r.id} қабылданды</span><h2 style="margin-top:10px">Енді төлем жасаңыз</h2></div><button class="icon-btn" data-close aria-label="Жабу">${ICON.x}</button></div>
     ${st.kaspi_phone ? `<div class="kaspi"><small>Kaspi аударым · ${esc(st.kaspi_name || "")}</small><div class="copy"><b>${esc(fmtPhone(st.kaspi_phone) || st.kaspi_phone)}</b><button class="btn xs light" style="margin-left:auto" onclick="copyText('${esc(st.kaspi_phone)}')">${ICON.copy} Көшіру</button></div><small>Сомасы: ${money(r.total)}</small></div>`
@@ -391,14 +391,14 @@ function payModal(r, args) {
 }
 function footer() {
   const st = (PUB && PUB.settings) || {};
-  const wa = waLink(st.contact_phone, "Сәлеметсіз бе! Sabaq Lab туралы сұрағым бар.");
+  const wa = waLink(st.contact_phone, "Сәлеметсіз бе! Ертең туралы сұрағым бар.");
   return `<footer class="foot"><div class="wrap"><div class="row">
-    <div style="max-width:380px"><div class="logo" style="margin-bottom:10px"><span class="logo-mark">${$(".logo-mark").innerHTML}</span><span class="logo-txt">Sabaq<b>Lab</b></span></div>
+    <div style="max-width:380px"><div class="logo" style="margin-bottom:10px"><span class="logo-mark">${$(".logo-mark").innerHTML}</span><span class="logo-txt">Ертең</span></div>
       <p>Қазақ тілі мен әдебиеті мұғалімдеріне арналған дайын сабақтар платформасы.</p></div>
     <span class="sp"></span>
     <div><b style="color:#fff">Байланыс</b><p style="margin-top:8px">${st.contact_phone ? `<a href="${wa}" target="_blank" rel="noopener">WhatsApp: ${esc(fmtPhone(st.contact_phone))}</a>` : "WhatsApp нөмірі жақында қосылады"}</p><p>${esc(st.contact_text || "")}</p></div>
     <div><b style="color:#fff">Кабинет</b><p style="margin-top:8px"><a href="#login">Кіру</a></p></div>
-  </div><p style="margin-top:28px;color:#7d8bb0;font-size:13px">© ${new Date().getFullYear()} Sabaq Lab. Материалдарды рұқсатсыз таратуға болмайды.</p></div></footer>`;
+  </div><p style="margin-top:28px;color:#7d8bb0;font-size:13px">© ${new Date().getFullYear()} Ертең. Материалдарды рұқсатсыз таратуға болмайды.</p></div></footer>`;
 }
 
 /* ---------- пәннің ашық тізімі ---------- */
@@ -436,7 +436,7 @@ ROUTES["login"] = async (main) => {
       <label class="field"><span>Құпиясөз</span><input class="inp" id="lPass" type="password" autocomplete="current-password" required></label>
       <button class="btn lg" style="width:100%;margin-top:6px" id="lBtn">Кіру</button>
       <p class="muted small" style="margin-top:18px;text-align:center">Аккаунтыңыз жоқ па? <button type="button" class="link" data-scroll="price">Пәнді таңдап, өтінім қалдырыңыз</button></p>
-      ${st.contact_phone ? `<p class="muted small" style="text-align:center;margin-top:6px">Құпиясөзді ұмыттыңыз ба? <a class="link" href="${waLink(st.contact_phone, "Сәлеметсіз бе! Sabaq Lab құпиясөзімді ұмытып қалдым.")}" target="_blank" rel="noopener">Әкімшіге жазыңыз</a></p>` : ""}
+      ${st.contact_phone ? `<p class="muted small" style="text-align:center;margin-top:6px">Құпиясөзді ұмыттыңыз ба? <a class="link" href="${waLink(st.contact_phone, "Сәлеметсіз бе! Ертең құпиясөзімді ұмытып қалдым.")}" target="_blank" rel="noopener">Әкімшіге жазыңыз</a></p>` : ""}
     </form></div></div>`;
   $("#lf").onsubmit = async e => {
     e.preventDefault(); const b = $("#lBtn"); b.disabled = true; $("#lErr").innerHTML = "";
