@@ -1,4 +1,4 @@
-/* Sabaq Lab — әкімші панелі: шолу, өтінімдер, мұғалімдер, контент, көрнекілік, үлгілер банкі, баға мен баптаулар */
+/* Ертең — әкімші панелі: шолу, өтінімдер, мұғалімдер, контент, көрнекілік, үлгілер банкі, баға мен баптаулар */
 "use strict";
 (() => {
 const { rpc, fileReq, toast, modal, confirmBox, esc, money, shell, go, pub, ICON, SUBJ, SUBJ_SHORT, GRADES, ROUTES, $, $$ } = SL;
@@ -9,7 +9,7 @@ const TABS = [["", "Шолу"], ["leads", "Өтінімдер"], ["teachers", "�
 ROUTES["admin"] = async (main, [tab = "", ...rest]) => {
   const c = shell(main, "admin");
   await pub(true);
-  c.innerHTML = `<div class="page-h"><div><h1>Басқару панелі</h1><p>Sabaq Lab әкімшісі</p></div></div>
+  c.innerHTML = `<div class="page-h"><div><h1>Басқару панелі</h1><p>Ертең әкімшісі</p></div></div>
     <div class="seg" style="margin-bottom:22px">${TABS.map(([k, t]) => `<button aria-pressed="${k === tab}" data-go="admin${k ? "/" + k : ""}">${t}</button>`).join("")}</div><div id="adm"></div>`;
   const box = $("#adm");
   box.innerHTML = `<div style="padding:40px;text-align:center"><div class="spin dk"></div></div>`;
@@ -44,7 +44,7 @@ async function leads(box) {
       <span class="sp"></span><button class="btn gold sm" id="newT">${ICON.plus} Мұғалімді қолмен қосу</button></div>
     ${L.length ? `<div class="tbl-w"><table class="tbl"><tr><th>№</th><th>Мұғалім</th><th>Таңдағаны</th><th>Сомасы</th><th>Күйі</th><th></th></tr>
     ${L.map(l => `<tr><td><b>${l.id}</b><div class="muted small">${SL.fmtDate(l.created_at)}</div></td>
-      <td><b>${esc(l.name)}</b><div class="small"><a href="${SL.waLink(l.phone, `Сәлеметсіз бе, ${l.name}! Sabaq Lab өтінімі №${l.id} бойынша жазып отырмын.`)}" target="_blank" rel="noopener">${esc(SL.fmtPhone(l.phone))}</a></div><div class="muted small">${esc(l.school || "")}</div>${l.user_login ? `<span class="tag navy">аккаунт: ${esc(l.user_login)}</span>` : ""}</td>
+      <td><b>${esc(l.name)}</b><div class="small"><a href="${SL.waLink(l.phone, `Сәлеметсіз бе, ${l.name}! Ертең өтінімі №${l.id} бойынша жазып отырмын.`)}" target="_blank" rel="noopener">${esc(SL.fmtPhone(l.phone))}</a></div><div class="muted small">${esc(l.school || "")}</div>${l.user_login ? `<span class="tag navy">аккаунт: ${esc(l.user_login)}</span>` : ""}</td>
       <td>${l.items.map(id => { const p = SL.prodById(id); return `<span class="tag ${p && p.subject || ""}" style="margin:2px">${esc(p ? p.title : id)}</span>` }).join("")}</td>
       <td><b>${money(l.total)}</b></td><td><span class="tag ${STATUS[l.status][1]}">${STATUS[l.status][0]}</span>${l.note ? `<div class="muted small">${esc(l.note)}</div>` : ""}</td>
       <td><div class="lact">
@@ -61,7 +61,7 @@ async function leads(box) {
     if (!await confirmBox(`${l.user_name || l.name} аккаунтына ${l.items.length} өнім ашылсын ба?`, "Ашу")) return;
     await rpc("admin_set_access", { p_token: T(), p_id: l.user_id, p_products: l.items, p_on: true, p_lead: l.id });
     toast("Пәндер ашылды", "ok");
-    const msg = `Сәлеметсіз бе, ${l.name}! Sabaq Lab: төлеміңіз қабылданды, жаңа пәндер кабинетіңізде ашылды.\n${l.items.map(id => "• " + (SL.prodById(id) || {}).title).join("\n")}\nСайт: ${siteUrl()}`;
+    const msg = `Сәлеметсіз бе, ${l.name}! Ертең: төлеміңіз қабылданды, жаңа пәндер кабинетіңізде ашылды.\n${l.items.map(id => "• " + (SL.prodById(id) || {}).title).join("\n")}\nСайт: ${siteUrl()}`;
     sendModal(l.phone, msg); leads(box);
   });
   $$("[data-st]", box).forEach(b => b.onclick = async () => { const [id, s] = b.dataset.st.split(":"); await rpc("admin_set_lead", { p_token: T(), p_id: +id, p_status: s }); leads(box) });
@@ -97,7 +97,7 @@ function teacherForm(lead, done) {
       p_phone: $("#tfP", m.el).value, p_school: $("#tfS", m.el).value, p_city: $("#tfC", m.el).value, p_products: prods, p_lead: lead ? lead.id : null };
     try {
       const u = await rpc("admin_create_teacher", a); m.close(); toast("Аккаунт ашылды", "ok");
-      const msg = `Сәлеметсіз бе, ${u.name}! Sabaq Lab кабинетіңіз ашылды.\nСайт: ${siteUrl()}\nЛогин: ${u.login}\nҚұпиясөз: ${a.p_password}\nАшық пәндер:\n${prods.map(id => "• " + SL.prodById(id).title).join("\n") || "—"}\nКірген соң құпиясөзді «Профиль» бөлімінде өзгерте аласыз.`;
+      const msg = `Сәлеметсіз бе, ${u.name}! Ертең кабинетіңіз ашылды.\nСайт: ${siteUrl()}\nЛогин: ${u.login}\nҚұпиясөз: ${a.p_password}\nАшық пәндер:\n${prods.map(id => "• " + SL.prodById(id).title).join("\n") || "—"}\nКірген соң құпиясөзді «Профиль» бөлімінде өзгерте аласыз.`;
       sendModal(u.phone, msg); done && done();
     } catch (e) { $("#tfE", m.el).innerHTML = `<div class="err">${esc(e.message)}</div>` }
   };
@@ -140,7 +140,7 @@ async function teacherCard(id, reload) {
   $("#tPw", m.el).onclick = async () => {
     const pw = SL.genPass(); if (!await confirmBox(`Жаңа құпиясөз: ${pw}. Ескі құпиясөз жұмыс істемей қалады.`, "Жаңарту")) return;
     await rpc("admin_reset_password", { p_token: T(), p_id: id, p_password: pw }); m.close();
-    sendModal(u.phone, `Сәлеметсіз бе, ${u.name}! Sabaq Lab құпиясөзіңіз жаңартылды.\nСайт: ${siteUrl()}\nЛогин: ${u.login}\nЖаңа құпиясөз: ${pw}`);
+    sendModal(u.phone, `Сәлеметсіз бе, ${u.name}! Ертең құпиясөзіңіз жаңартылды.\nСайт: ${siteUrl()}\nЛогин: ${u.login}\nЖаңа құпиясөз: ${pw}`);
   };
 }
 

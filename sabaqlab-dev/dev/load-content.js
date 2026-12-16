@@ -1,4 +1,4 @@
-// Sabaq Lab: сабақтар мен көрнекіліктерді API арқылы жүктеу (әкімші логинімен).
+// Ертең (бұрынғы Sabaq Lab): сабақтар мен көрнекіліктерді API арқылы жүктеу (әкімші логинімен).
 // node load-content.js <api> <key> <login> <password> <grade> <lessons_dir> [visuals_dir] [lessons.json]
 // lessons_dir ішіндегі файлдар: "5_Қазақ тілі_3т_01_....html", "ҚМЖ_5_Қазақ тілі_3т_01_....docx" (ішкі папкалар да қаралады)
 // visuals_dir: "Көрнекілік_ҚТ_3т_№03_....html" (папка аты qazaq_tili_* / qazaq_adebieti_* пәнді анықтайды)

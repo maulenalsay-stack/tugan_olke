@@ -165,7 +165,7 @@ end $$;
 
 -- ---------- бастапқы деректер ----------
 insert into sl_settings(k, v) values ('public', jsonb_build_object(
-  'brand','Sabaq Lab',
+  'brand','Ертең',
   'kaspi_phone','', 'kaspi_name','',
   'contact_phone','', 'contact_text','Сұрақ болса, WhatsApp-қа жазыңыз.',
   'promo','3–4-тоқсанның барлық сабағы: слайд, ҚМЖ, көрнекілік және БЖБ/ТЖБ құрастырғыш.'

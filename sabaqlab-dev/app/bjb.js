@@ -1,4 +1,4 @@
-/* Sabaq Lab — БЖБ / ТЖБ құрастырғыш: тізім, редактор, үлгілер банкі, Word экспорты, басып шығару */
+/* Ертең — БЖБ / ТЖБ құрастырғыш: тізім, редактор, үлгілер банкі, Word экспорты, басып шығару */
 "use strict";
 (() => {
 const { rpc, toast, modal, confirmBox, esc, shell, go, pub, lib, me, ICON, SUBJ, GRADES, ROUTES, $, $$ } = SL;
@@ -386,7 +386,7 @@ async function buildDocx(D, teacher) {
   });
   rows.push([cell(R("Жалпы балл", { b: true }), W - 1100, { span: 2, align: AlignmentType.RIGHT }), cell(R(String(total(D)), { b: true }), 1100, { align: AlignmentType.CENTER })]);
   body.push(table([1500, W - 2600, 1100], rows));
-  const doc = new Document({ creator: "Sabaq Lab", title: h.title, styles: { default: { document: { run: { font: FONT, size: 24 } } } },
+  const doc = new Document({ creator: "Ертең", title: h.title, styles: { default: { document: { run: { font: FONT, size: 24 } } } },
     sections: [{ properties: { page: { size: { width: 11906, height: 16838 }, margin: { top: 1134, bottom: 1134, left: 1134, right: 1134 } } }, children: body }] });
   const blob = await Packer.toBlob(doc);
   const nm = `${D.kind}${D.no ? "_№" + D.no : ""}_${D.grade}-сынып_${SL.SUBJ_SHORT[D.subject]}_${D.quarter}т${teacher ? "_мұғалім" : ""}.docx`;

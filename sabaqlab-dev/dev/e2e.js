@@ -1,4 +1,4 @@
-// Sabaq Lab: толық тексеру (Playwright). node e2e.js http://localhost:8790 OUTDIR
+// Ертең (бұрынғы Sabaq Lab): толық тексеру (Playwright). node e2e.js http://localhost:8790 OUTDIR
 const { chromium } = require('playwright');
 const fs = require('fs');
 const [BASE, OUT] = [process.argv[2] || 'http://localhost:8790', process.argv[3] || '/tmp/sl-e2e'];
