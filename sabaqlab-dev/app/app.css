@@ -59,12 +59,9 @@ svg{display:block}
 .topbar.scrolled{border-bottom-color:var(--line)}
 .tb-in{max-width:var(--w);margin:0 auto;padding:12px var(--gut);display:flex;align-items:center;gap:14px}
 .logo{display:flex;align-items:center;gap:10px;text-decoration:none;flex:none}
-.logo-mark svg{width:36px;height:36px}
-.logo-mark rect{fill:var(--navy)}
-.logo-mark path{fill:none;stroke:var(--gold);stroke-width:6;stroke-linecap:round;stroke-linejoin:round}
-.logo-mark circle{fill:var(--gold)}
-.logo-txt{font-weight:800;font-size:20px;letter-spacing:-.02em;color:var(--navy)}
-.logo-txt b{color:var(--gold2);font-weight:800;margin-left:1px}
+.logo-word{display:block;height:46px;width:auto;color:var(--navy);overflow:visible}
+.logo-word .sw{fill:none;stroke:var(--gold);stroke-width:3.5;stroke-linecap:round}
+.logo-word circle{fill:var(--gold)}
 .tb-nav{display:flex;gap:4px;margin-left:18px}
 .tb-nav a{padding:8px 12px;border-radius:10px;text-decoration:none;font-weight:600;font-size:15px;color:var(--ink2)}
 .tb-nav a:hover{background:#fff;color:var(--navy)}
@@ -75,7 +72,7 @@ svg{display:block}
 .tb-who b{font-size:14px;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tb-who small{font-size:12px;color:var(--mut)}
 @media (max-width:900px){.tb-nav{display:none}.tb-who{display:none}}
-@media (max-width:520px){.logo-txt{font-size:18px}.tb-in{gap:8px}#tbLogin{padding:9px 10px}}
+@media (max-width:520px){.logo-word{height:34px}.tb-in{gap:8px}#tbLogin{padding:9px 10px}}
 
 /* ---------- жалпы ---------- */
 .wrap{max-width:var(--w);margin:0 auto;padding:0 var(--gut)}
@@ -254,7 +251,7 @@ svg{display:block}
 /* ---------- footer ---------- */
 footer.foot{background:#0b1b3d;color:#b8c3dc;padding:44px 0 34px;font-size:14px}
 footer.foot .row{align-items:flex-start;gap:30px}
-footer.foot .logo-txt{color:#fff}
+footer.foot .logo-word{color:#fff}
 footer.foot a{color:#fff}
 
 /* ---------- формалар ---------- */

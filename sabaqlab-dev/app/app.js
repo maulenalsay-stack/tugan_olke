@@ -393,7 +393,7 @@ function footer() {
   const st = (PUB && PUB.settings) || {};
   const wa = waLink(st.contact_phone, "Сәлеметсіз бе! Ертең туралы сұрағым бар.");
   return `<footer class="foot"><div class="wrap"><div class="row">
-    <div style="max-width:380px"><div class="logo" style="margin-bottom:10px"><span class="logo-mark">${$(".logo-mark").innerHTML}</span><span class="logo-txt">Ертең</span></div>
+    <div style="max-width:380px"><div class="logo" style="margin-bottom:10px">${$(".logo-word").outerHTML}</div>
       <p>Қазақ тілі мен әдебиеті мұғалімдеріне арналған дайын сабақтар платформасы.</p></div>
     <span class="sp"></span>
     <div><b style="color:#fff">Байланыс</b><p style="margin-top:8px">${st.contact_phone ? `<a href="${wa}" target="_blank" rel="noopener">WhatsApp: ${esc(fmtPhone(st.contact_phone))}</a>` : "WhatsApp нөмірі жақында қосылады"}</p><p>${esc(st.contact_text || "")}</p></div>
