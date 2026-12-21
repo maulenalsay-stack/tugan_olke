@@ -199,15 +199,21 @@ on conflict (id) do nothing;
 -- Атамұра баспасы (pk = 'ata')
 insert into sl_products(id, kind, grade, subject, publisher, pk, title, price, sort) values
   ('g5-kt-ata','subject',5,'kt','Атамұра','ata','5-сынып · Қазақ тілі · Атамұра',3000,53),
-  ('g5-ad-ata','subject',5,'ad','Атамұра','ata','5-сынып · Қазақ әдебиеті · Атамұра',3000,54)
+  ('g5-ad-ata','subject',5,'ad','Атамұра','ata','5-сынып · Қазақ әдебиеті · Атамұра',3000,54),
+  ('g6-kt-ata','subject',6,'kt','Атамұра','ata','6-сынып · Қазақ тілі · Атамұра',3000,63),
+  ('g6-ad-ata','subject',6,'ad','Атамұра','ata','6-сынып · Қазақ әдебиеті · Атамұра',3000,64)
 on conflict (id) do nothing;
 insert into sl_products(id, kind, title, descr, price, includes, sort) values
-  ('b-g5-ata','bundle','5-сынып · екі пән · Атамұра','Қазақ тілі + Қазақ әдебиеті (Атамұра)',5000,'{g5-kt-ata,g5-ad-ata}',10)
+  ('b-g5-ata','bundle','5-сынып · екі пән · Атамұра','Қазақ тілі + Қазақ әдебиеті (Атамұра)',5000,'{g5-kt-ata,g5-ad-ata}',10),
+  ('b-g6-ata','bundle','6-сынып · екі пән · Атамұра','Қазақ тілі + Қазақ әдебиеті (Атамұра)',5000,'{g6-kt-ata,g6-ad-ata}',11)
 on conflict (id) do nothing;
 -- Толық пакетке Атамұра да кіреді
 update sl_products set includes = includes || array['g5-kt-ata','g5-ad-ata'],
        descr = 'Бес сыныптың екі пәні де + 5-сынып Атамұра (12 пән)'
  where id = 'b-all' and not ('g5-kt-ata' = any(includes));
+update sl_products set includes = includes || array['g6-kt-ata','g6-ad-ata'],
+       descr = 'Бес сыныптың екі пәні де + 5–6-сынып Атамұра (14 пән)'
+ where id = 'b-all' and not ('g6-kt-ata' = any(includes));
 
 -- ============================================================
 -- Көмекші функциялар (сырттан шақырылмайды)
