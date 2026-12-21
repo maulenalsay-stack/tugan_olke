@@ -139,6 +139,8 @@ create table if not exists sl_settings(k text primary key, v jsonb not null);
 alter table sl_lessons add column if not exists free boolean not null default false;
 -- Баспа кілті: '' — негізгі (Арман-ПВ), 'ata' — Атамұра. Өнім, сабақ, көрнекілік осы кілтпен байланысады.
 alter table sl_products add column if not exists pk text not null default '';
+-- Акциялық өнімнің мерзімі: ends_at өткен соң сайтта көрінбейді және өтінімге алынбайды
+alter table sl_products add column if not exists ends_at timestamptz;
 alter table sl_lessons add column if not exists pk text not null default '';
 alter table sl_visuals add column if not exists pk text not null default '';
 alter table sl_bjb add column if not exists meta jsonb not null default '{}';
@@ -232,6 +234,14 @@ update sl_products set includes = includes || array['g8-kt-ata','g8-ad-ata'],
 update sl_products set includes = includes || array['g9-kt-ata','g9-ad-ata'],
        descr = 'Бес сыныптың екі пәні де + 5–9-сынып Атамұра (20 пән)'
  where id = 'b-all' and not ('g9-kt-ata' = any(includes));
+
+-- Жаңа жыл акциясы: 5–9-сыныптың барлық пәні бір баспа бойынша 9 990 ₸, 2027 жылғы 1 қаңтарға дейін (Алматы уақыты)
+insert into sl_products(id, kind, title, descr, price, includes, sort, ends_at) values
+  ('p-ny-arman','bundle','Акция · Арман-ПВ · 5–9-сынып','Бес сыныптың қазақ тілі мен әдебиеті (10 пән), Арман-ПВ',9990,
+   '{g5-kt,g5-ad,g6-kt,g6-ad,g7-kt,g7-ad,g8-kt,g8-ad,g9-kt,g9-ad}',2,'2027-01-01 00:00:00+05'),
+  ('p-ny-ata','bundle','Акция · Атамұра · 5–9-сынып','Бес сыныптың қазақ тілі мен әдебиеті (10 пән), Атамұра',9990,
+   '{g5-kt-ata,g5-ad-ata,g6-kt-ata,g6-ad-ata,g7-kt-ata,g7-ad-ata,g8-kt-ata,g8-ad-ata,g9-kt-ata,g9-ad-ata}',3,'2027-01-01 00:00:00+05')
+on conflict (id) do nothing;
 
 -- ============================================================
 -- Көмекші функциялар (сырттан шақырылмайды)
@@ -328,8 +338,8 @@ language sql stable security definer set search_path = public as $$
   select jsonb_build_object(
     'settings', (select v from sl_settings where k = 'public'),
     'products', coalesce((select jsonb_agg(jsonb_build_object('id',id,'kind',kind,'grade',grade,'subject',subject,
-        'publisher',publisher,'pk',pk,'title',title,'descr',descr,'price',price,'includes',includes) order by sort, id)
-        from sl_products where active), '[]'),
+        'publisher',publisher,'pk',pk,'title',title,'descr',descr,'price',price,'includes',includes,'ends_at',ends_at) order by sort, id)
+        from sl_products where active and (ends_at is null or ends_at > now())), '[]'),
     'lessons', coalesce((select jsonb_agg(jsonb_build_object('id',l.id,'g',l.grade,'s',l.subject,'q',l.quarter,'n',l.n,
         't',l.title,'sec',l.section,'k',l.kind,'h',l.html_path is not null,'m',l.kmzh_path is not null,
         'v',(select count(*) from sl_visuals v where v.lesson_id = l.id),'f',l.free,'fp',case when l.free then l.html_path end,'p',l.pk) order by l.grade, l.subject, l.quarter, l.n)
@@ -345,7 +355,7 @@ begin
   if p_token is not null and p_token <> '' then u := sl_uid(p_token); end if;
   if length(trim(coalesce(p_name,''))) < 2 or length(ph) < 10 then raise exception 'BAD_INPUT'; end if;
   select coalesce(array_agg(id order by sort), '{}'), coalesce(sum(price),0) into its, tot
-    from sl_products where active and id = any(coalesce(p_items,'{}'));
+    from sl_products where active and (ends_at is null or ends_at > now()) and id = any(coalesce(p_items,'{}'));
   if cardinality(its) = 0 then raise exception 'BAD_INPUT'; end if;
   perform sl_rate('lead:' || ph, 3, interval '10 minutes');
   perform sl_rate('lead:all', 60, interval '10 minutes');
