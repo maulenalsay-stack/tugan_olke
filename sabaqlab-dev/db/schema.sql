@@ -137,6 +137,10 @@ create table if not exists sl_bank(
 create table if not exists sl_settings(k text primary key, v jsonb not null);
 
 alter table sl_lessons add column if not exists free boolean not null default false;
+-- Баспа кілті: '' — негізгі (Арман-ПВ), 'ata' — Атамұра. Өнім, сабақ, көрнекілік осы кілтпен байланысады.
+alter table sl_products add column if not exists pk text not null default '';
+alter table sl_lessons add column if not exists pk text not null default '';
+alter table sl_visuals add column if not exists pk text not null default '';
 alter table sl_bjb add column if not exists meta jsonb not null default '{}';
 alter table sl_bank add column if not exists meta jsonb not null default '{}';
 
@@ -192,6 +196,24 @@ insert into sl_products(id, kind, title, descr, price, includes, sort) values
   ('b-all','bundle','Толық пакет · 5–9-сынып','Бес сыныптың екі пәні де (10 пән)',20000,
    '{g5-kt,g5-ad,g6-kt,g6-ad,g7-kt,g7-ad,g8-kt,g8-ad,g9-kt,g9-ad}',1)
 on conflict (id) do nothing;
+-- Атамұра баспасы (pk = 'ata')
+insert into sl_products(id, kind, grade, subject, publisher, pk, title, price, sort) values
+  ('g5-kt-ata','subject',5,'kt','Атамұра','ata','5-сынып · Қазақ тілі · Атамұра',3000,53),
+  ('g5-ad-ata','subject',5,'ad','Атамұра','ata','5-сынып · Қазақ әдебиеті · Атамұра',3000,54),
+  ('g6-kt-ata','subject',6,'kt','Атамұра','ata','6-сынып · Қазақ тілі · Атамұра',3000,63),
+  ('g6-ad-ata','subject',6,'ad','Атамұра','ata','6-сынып · Қазақ әдебиеті · Атамұра',3000,64)
+on conflict (id) do nothing;
+insert into sl_products(id, kind, title, descr, price, includes, sort) values
+  ('b-g5-ata','bundle','5-сынып · екі пән · Атамұра','Қазақ тілі + Қазақ әдебиеті (Атамұра)',5000,'{g5-kt-ata,g5-ad-ata}',10),
+  ('b-g6-ata','bundle','6-сынып · екі пән · Атамұра','Қазақ тілі + Қазақ әдебиеті (Атамұра)',5000,'{g6-kt-ata,g6-ad-ata}',11)
+on conflict (id) do nothing;
+-- Толық пакетке Атамұра да кіреді
+update sl_products set includes = includes || array['g5-kt-ata','g5-ad-ata'],
+       descr = 'Бес сыныптың екі пәні де + 5-сынып Атамұра (12 пән)'
+ where id = 'b-all' and not ('g5-kt-ata' = any(includes));
+update sl_products set includes = includes || array['g6-kt-ata','g6-ad-ata'],
+       descr = 'Бес сыныптың екі пәні де + 5–6-сынып Атамұра (14 пән)'
+ where id = 'b-all' and not ('g6-kt-ata' = any(includes));
 
 -- ============================================================
 -- Көмекші функциялар (сырттан шақырылмайды)
@@ -221,11 +243,18 @@ language sql stable security definer set search_path = public as $$
   select exists(select 1 from sl_users where id = p_uid and role = 'admin') $$;
 
 -- Пайдаланушы осы сынып/пәнге рұқсаты бар ма
+-- (баспасы кез келген: БЖБ банкі үшін)
 create or replace function sl_has(p_uid bigint, p_grade int, p_subject text) returns boolean
 language sql stable security definer set search_path = public as $$
   select sl_is_admin(p_uid) or exists(
     select 1 from sl_access a join sl_products p on p.id = a.product_id
      where a.user_id = p_uid and p.kind = 'subject' and p.grade = p_grade and p.subject = p_subject) $$;
+-- нақты баспа бойынша (сабақ, көрнекілік, файл)
+create or replace function sl_has(p_uid bigint, p_grade int, p_subject text, p_pk text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select sl_is_admin(p_uid) or exists(
+    select 1 from sl_access a join sl_products p on p.id = a.product_id
+     where a.user_id = p_uid and p.kind = 'subject' and p.grade = p_grade and p.subject = p_subject and p.pk = coalesce(p_pk,'')) $$;
 
 -- Жиынтықты пән өнімдеріне жаю
 create or replace function sl_expand(p_items text[]) returns text[]
@@ -281,14 +310,14 @@ language sql stable security definer set search_path = public as $$
   select jsonb_build_object(
     'settings', (select v from sl_settings where k = 'public'),
     'products', coalesce((select jsonb_agg(jsonb_build_object('id',id,'kind',kind,'grade',grade,'subject',subject,
-        'publisher',publisher,'title',title,'descr',descr,'price',price,'includes',includes) order by sort, id)
+        'publisher',publisher,'pk',pk,'title',title,'descr',descr,'price',price,'includes',includes) order by sort, id)
         from sl_products where active), '[]'),
     'lessons', coalesce((select jsonb_agg(jsonb_build_object('id',l.id,'g',l.grade,'s',l.subject,'q',l.quarter,'n',l.n,
         't',l.title,'sec',l.section,'k',l.kind,'h',l.html_path is not null,'m',l.kmzh_path is not null,
-        'v',(select count(*) from sl_visuals v where v.lesson_id = l.id),'f',l.free,'fp',case when l.free then l.html_path end) order by l.grade, l.subject, l.quarter, l.n)
+        'v',(select count(*) from sl_visuals v where v.lesson_id = l.id),'f',l.free,'fp',case when l.free then l.html_path end,'p',l.pk) order by l.grade, l.subject, l.quarter, l.n)
         from sl_lessons l), '[]'),
-    'visual_counts', coalesce((select jsonb_object_agg(grade || '-' || subject, c) from
-        (select grade, subject, count(*) c from sl_visuals group by 1,2) x), '{}')
+    'visual_counts', coalesce((select jsonb_object_agg(grade || '-' || subject || case when pk <> '' then '-' || pk else '' end, c) from
+        (select grade, subject, pk, count(*) c from sl_visuals group by 1,2,3) x), '{}')
   ) $$;
 
 create or replace function lead_create(p_name text, p_phone text, p_school text, p_items text[], p_token text default null)
@@ -357,11 +386,11 @@ declare u bigint := sl_uid(p_token); adm boolean := sl_is_admin(u);
 begin
   return jsonb_build_object(
     'lessons', coalesce((select jsonb_agg(jsonb_build_object('id',l.id,'g',l.grade,'s',l.subject,'q',l.quarter,'n',l.n,
-        't',l.title,'sec',l.section,'k',l.kind,'html',l.html_path,'kmzh',l.kmzh_path,'f',l.free) order by l.grade,l.subject,l.quarter,l.n)
-      from sl_lessons l where adm or sl_has(u, l.grade, l.subject)), '[]'),
+        't',l.title,'sec',l.section,'k',l.kind,'html',l.html_path,'kmzh',l.kmzh_path,'f',l.free,'p',l.pk) order by l.grade,l.subject,l.quarter,l.n)
+      from sl_lessons l where adm or sl_has(u, l.grade, l.subject, l.pk)), '[]'),
     'visuals', coalesce((select jsonb_agg(jsonb_build_object('id',v.id,'g',v.grade,'s',v.subject,'q',v.quarter,
-        'lesson',v.lesson_id,'sec',v.section,'t',v.title,'path',v.path,'mime',v.mime) order by v.grade,v.subject,v.quarter,v.id)
-      from sl_visuals v where adm or sl_has(u, v.grade, v.subject)), '[]'));
+        'lesson',v.lesson_id,'sec',v.section,'t',v.title,'path',v.path,'mime',v.mime,'p',v.pk) order by v.grade,v.subject,v.quarter,v.id)
+      from sl_visuals v where adm or sl_has(u, v.grade, v.subject, v.pk)), '[]'));
 end $$;
 
 -- Edge Function шақырады (тек service_role): файлға рұқсат бар ма?
@@ -379,8 +408,9 @@ begin
     if not adm then raise exception 'ADMIN_ONLY'; end if;
     return jsonb_build_object('ok', true);
   end if;
-  m := regexp_match(p_path, '^g([5-9])/(kt|ad)/');
-  if not sl_has(u, m[1]::int, m[2]) then raise exception 'FORBIDDEN'; end if;
+  -- жол: g5/kt/... (негізгі баспа) немесе g5/kt/ata/... (Атамұра)
+  m := regexp_match(p_path, '^g([5-9])/(kt|ad)/(?:(ata)/)?');
+  if not sl_has(u, m[1]::int, m[2], coalesce(m[3], '')) then raise exception 'FORBIDDEN'; end if;
   if p_op in ('get','download') then
     insert into sl_events(user_id, kind, ref) values (u, case when p_op = 'download' then 'download' else 'open' end, p_path);
   end if;
@@ -463,7 +493,7 @@ begin
     'active_7', (select count(distinct user_id) from sl_events where at > now() - interval '7 days'),
     'downloads_7', (select count(*) from sl_events where kind in ('download','open') and at > now() - interval '7 days'),
     'by_product', coalesce((select jsonb_object_agg(product_id, c) from (select product_id, count(*) c from sl_access group by 1) x), '{}'),
-    'content', coalesce((select jsonb_object_agg(k, c) from (select 'g'||grade||'-'||subject k, count(*) c from sl_lessons group by 1) x), '{}'),
+    'content', coalesce((select jsonb_object_agg(k, c) from (select 'g'||grade||'-'||subject||case when pk <> '' then '-'||pk else '' end k, count(*) c from sl_lessons group by 1) x), '{}'),
     'recent', coalesce((select jsonb_agg(x) from (select e.kind, e.ref, e.at, u.name from sl_events e
         left join sl_users u on u.id = e.user_id order by e.at desc limit 40) x), '[]')
   );
@@ -618,11 +648,11 @@ language plpgsql security definer set search_path = public as $$
 declare a bigint := sl_admin(p_token); r jsonb; c int := 0;
 begin
   for r in select * from jsonb_array_elements(p_rows) loop
-    insert into sl_lessons(id, grade, subject, quarter, n, title, section, kind, html_path, kmzh_path, html_size, free)
+    insert into sl_lessons(id, grade, subject, quarter, n, title, section, kind, html_path, kmzh_path, html_size, free, pk)
     values (r->>'id', (r->>'grade')::int, r->>'subject', (r->>'quarter')::int, (r->>'n')::int, r->>'title',
       coalesce(r->>'section',''), coalesce(r->>'kind','lesson'), r->>'html_path', r->>'kmzh_path', (r->>'html_size')::int,
-      coalesce((r->>'free')::boolean, false))
-    on conflict (id) do update set grade = excluded.grade, subject = excluded.subject, quarter = excluded.quarter,
+      coalesce((r->>'free')::boolean, false), coalesce(r->>'pk',''))
+    on conflict (id) do update set grade = excluded.grade, subject = excluded.subject, quarter = excluded.quarter, pk = excluded.pk,
       n = excluded.n, title = excluded.title, section = excluded.section, kind = excluded.kind,
       html_path = coalesce(excluded.html_path, sl_lessons.html_path),
       kmzh_path = coalesce(excluded.kmzh_path, sl_lessons.kmzh_path),
@@ -655,9 +685,10 @@ create or replace function admin_add_visual(p_token text, p_row jsonb) returns b
 language plpgsql security definer set search_path = public as $$
 declare a bigint := sl_admin(p_token); nid bigint;
 begin
-  insert into sl_visuals(grade, subject, quarter, lesson_id, section, title, path, mime, size)
+  insert into sl_visuals(grade, subject, quarter, lesson_id, section, title, path, mime, size, pk)
   values ((p_row->>'grade')::int, p_row->>'subject', nullif(p_row->>'quarter','')::int, nullif(p_row->>'lesson_id',''),
-    coalesce(p_row->>'section',''), p_row->>'title', p_row->>'path', coalesce(p_row->>'mime','image/png'), (p_row->>'size')::int)
+    coalesce(p_row->>'section',''), p_row->>'title', p_row->>'path', coalesce(p_row->>'mime','image/png'), (p_row->>'size')::int,
+    coalesce(p_row->>'pk', (select pk from sl_lessons where id = nullif(p_row->>'lesson_id','')), ''))
   returning id into nid;
   return nid;
 end $$;

@@ -29,7 +29,7 @@ async function overview(box) {
     <div class="grid2" style="margin-top:20px;align-items:start">
       <div class="card" style="padding:20px"><h3 style="font-size:18px;margin-bottom:12px">Контент және сатылым</h3>
         <div class="tbl-w" style="border:0"><table class="tbl"><tr><th>Пән</th><th>Сабақ</th><th>Сатып алған</th></tr>
-        ${subj.map(p => `<tr><td><span class="tag ${p.subject}">${p.grade}-сынып · ${SUBJ_SHORT[p.subject]}</span></td><td>${o.content["g" + p.grade + "-" + p.subject] || `<span class="muted">0</span>`}</td><td>${o.by_product[p.id] || 0}</td></tr>`).join("")}</table></div>
+        ${subj.map(p => `<tr><td><span class="tag ${p.subject}">${p.grade}-сынып · ${SUBJ_SHORT[p.subject]}${p.pk ? " · " + esc(p.publisher) : ""}</span></td><td>${o.content["g" + p.grade + "-" + p.subject + (p.pk ? "-" + p.pk : "")] || `<span class="muted">0</span>`}</td><td>${o.by_product[p.id] || 0}</td></tr>`).join("")}</table></div>
         <p class="muted small" style="margin-top:10px">Барлығы: ${o.lessons} сабақ · ${o.visuals} көрнекілік · ${o.bjb} мұғалім құрастырған БЖБ</p></div>
       <div class="card" style="padding:20px"><h3 style="font-size:18px;margin-bottom:12px">Соңғы әрекеттер</h3>
         ${o.recent.length ? `<div style="display:grid;gap:8px;max-height:520px;overflow:auto">${o.recent.map(e => `<div class="row" style="gap:8px;font-size:14px"><span class="tag">${{ login: "кірді", open: "ашты", download: "жүктеді", bjb: "БЖБ жасады" }[e.kind] || e.kind}</span><b>${esc(e.name || "—")}</b><span class="muted" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:220px">${esc(e.ref || "")}</span><span class="sp"></span><span class="muted small">${SL.fmtDate(e.at)}</span></div>`).join("")}</div>` : `<p class="muted">Әзірге әрекет жоқ.</p>`}</div></div>`;
@@ -129,7 +129,7 @@ async function teacherCard(id, reload) {
     <div class="grid2" style="gap:12px"><label class="field"><span>Аты-жөні</span><input class="inp sm" data-p="name" value="${esc(u.name)}"></label><label class="field"><span>Телефон</span><input class="inp sm" data-p="phone" value="${esc(u.phone)}"></label>
       <label class="field"><span>Мектеп</span><input class="inp sm" data-p="school" value="${esc(u.school)}"></label><label class="field"><span>Қала</span><input class="inp sm" data-p="city" value="${esc(u.city)}"></label></div>
     <p style="font-weight:700;font-size:14px;margin:4px 0 8px">Ашық пәндер (басқанда бірден сақталады)</p>
-    <div class="grid2" style="gap:8px">${subj.map(p => `<label class="chk ${p.subject}"><input type="checkbox" data-acc="${p.id}" ${acc.has(p.id) ? "checked" : ""}><span class="box">${ICON.check}</span><span class="t"><b>${p.grade}-сынып · ${SUBJ_SHORT[p.subject]}</b></span></label>`).join("")}</div>
+    <div class="grid2" style="gap:8px">${subj.map(p => `<label class="chk ${p.subject}"><input type="checkbox" data-acc="${p.id}" ${acc.has(p.id) ? "checked" : ""}><span class="box">${ICON.check}</span><span class="t"><b>${p.grade}-сынып · ${SUBJ_SHORT[p.subject]}</b><small>${esc(p.publisher || "")}</small></span></label>`).join("")}</div>
     <p style="font-weight:700;font-size:14px;margin:16px 0 8px">Соңғы әрекеттері</p>
     <div style="max-height:160px;overflow:auto;font-size:13.5px;display:grid;gap:4px">${u.events.slice(0, 30).map(e => `<div class="row" style="gap:8px"><span class="tag">${e.kind}</span><span class="muted">${esc(e.ref || "")}</span><span class="sp"></span><span class="muted">${SL.fmtDate(e.at)}</span></div>`).join("") || `<span class="muted">жоқ</span>`}</div>
     <div class="mf" style="justify-content:space-between"><div class="row"><button class="btn light sm" id="tPw">Құпиясөзді жаңарту</button><button class="btn light sm" id="tBl">${u.blocked ? "Бұғаттан шығару" : "Бұғаттау"}</button><button class="btn danger sm" id="tDel">Өшіру</button></div><button class="btn" id="tSave">Сақтау</button></div>`, { wide: true, onClose: reload });
@@ -145,19 +145,24 @@ async function teacherCard(id, reload) {
 }
 
 /* ---------- КОНТЕНТ: сабақтар ---------- */
-let CF = { g: 5, s: "kt" };
+let CF = { g: 5, s: "kt", p: "" };
+// баспа: '' — негізгі (Арман-ПВ), 'ata' — Атамұра; сабақ, көрнекілік және файл жолы осыған байланады
+const pubsOf = g => { const m = new Map(); (SL.PUB ? SL.PUB.products : []).filter(x => x.kind === "subject" && x.grade === g).forEach(x => { if (!m.has(x.pk || "")) m.set(x.pk || "", x.publisher || "Негізгі") }); if (!m.size) m.set("", ""); return [...m] };
+const inCF = x => x.g === CF.g && x.s === CF.s && (x.p || "") === CF.p;
+const pDir = () => `g${CF.g}/${CF.s}/${CF.p ? CF.p + "/" : ""}`;
 function gsPicker(onch) {
   return `<div class="row" style="gap:8px"><div class="seg" id="cg">${GRADES.map(g => `<button aria-pressed="${CF.g === g}" data-g="${g}">${g}-сынып</button>`).join("")}</div>
-    <div class="seg" id="cs"><button aria-pressed="${CF.s === "kt"}" data-s="kt">Қазақ тілі</button><button aria-pressed="${CF.s === "ad"}" data-s="ad">Әдебиет</button></div></div>`;
+    <div class="seg" id="cs"><button aria-pressed="${CF.s === "kt"}" data-s="kt">Қазақ тілі</button><button aria-pressed="${CF.s === "ad"}" data-s="ad">Әдебиет</button></div>
+    ${pubsOf(CF.g).length > 1 ? `<div class="seg" id="cp">${pubsOf(CF.g).map(([k, t]) => `<button aria-pressed="${CF.p === k}" data-p="${k}">${esc(t)}</button>`).join("")}</div>` : ""}</div>`;
 }
-function bindGs(box, again) { $$("#cg button", box).forEach(b => b.onclick = () => { CF.g = +b.dataset.g; again() }); $$("#cs button", box).forEach(b => b.onclick = () => { CF.s = b.dataset.s; again() }); }
+function bindGs(box, again) { $$("#cg button", box).forEach(b => b.onclick = () => { CF.g = +b.dataset.g; if (!pubsOf(CF.g).some(([k]) => k === CF.p)) CF.p = ""; again() }); $$("#cp button", box).forEach(b => b.onclick = () => { CF.p = b.dataset.p; again() }); $$("#cs button", box).forEach(b => b.onclick = () => { CF.s = b.dataset.s; again() }); }
 // файл атынан тоқсан мен нөмірді табу: "5_Қазақ тілі_3т_01_Фантазия.html", "ҚМЖ_..._3т_01_...docx", "q3-01.html", "Көрнекілік_ҚТ_3т_№03_..."
 function parseName(name) {
   let m = name.match(/(\d)\s*т_?№?(\d{1,2})(?:_(.+?))?\.(html?|docx)$/i) || name.match(/q(\d)-(\d{1,2})()\.(html?|docx)$/i);
   if (!m) return null;
   return { q: +m[1], n: +m[2], title: (m[3] || "").replace(/_/g, " ").trim(), ext: m[4].toLowerCase().startsWith("htm") ? "html" : "docx", kmzh: /^ҚМЖ|^kmzh|\/k\//i.test(name) || m[4].toLowerCase() === "docx" };
 }
-const lid = (g, s, q, n) => `g${g}-${s}-${q}-${String(n).padStart(2, "0")}`;
+const lid = (g, s, q, n) => `g${g}-${s}-${CF.p ? CF.p + "-" : ""}${q}-${String(n).padStart(2, "0")}`;
 async function readTitle(file) { try { const t = await file.slice(0, 4000).text(); const m = t.match(/<title>([^<]+)/i); return m ? m[1].split(/\s+[·|]\s+/)[0].trim() : ""; } catch (e) { return "" } }
 async function putFile(path, blob, mime) {
   const { url } = await fileReq({ path, op: "put" });
@@ -166,14 +171,14 @@ async function putFile(path, blob, mime) {
 }
 
 async function content(box) {
-  await SL.lib(true);
+  await Promise.all([SL.lib(true), SL.pub()]);
   const draw = async () => {
-    const L = SL.LIB.lessons.filter(l => l.g === CF.g && l.s === CF.s);
+    const L = SL.LIB.lessons.filter(inCF);
     box.innerHTML = `<div class="toolbar">${gsPicker()}<span class="sp"></span></div>
       <div class="drop" id="drop"><b>Сабақ файлдарын осында тастаңыз</b><span class="muted">HTML (слайд) және ҚМЖ (.docx) файлдарын бірге таңдауға болады. Тоқсан мен нөмір файл атынан анықталады: <code>…_3т_01_…</code> немесе <code>q3-01</code>.</span>
         <div style="margin-top:12px"><label class="btn light sm">Файл таңдау<input type="file" id="fi" multiple accept=".html,.htm,.docx" hidden></label></div></div>
       <div id="upl"></div>
-      <div class="sec-h"><h3>${CF.g}-сынып · ${SUBJ[CF.s]}: ${L.length} сабақ</h3></div>
+      <div class="sec-h"><h3>${CF.g}-сынып · ${SUBJ[CF.s]}${CF.p ? " · " + esc((pubsOf(CF.g).find(([k]) => k === CF.p) || [])[1] || CF.p) : ""}: ${L.length} сабақ</h3></div>
       ${L.length ? `<div class="tbl-w"><table class="tbl"><tr><th>№</th><th>Атауы</th><th>Бөлім</th><th>Түрі</th><th>Файлдар</th><th>Тегін</th><th></th></tr>
       ${L.map(l => `<tr data-l="${l.id}"><td><b>${l.q}.${String(l.n).padStart(2, "0")}</b></td><td><input class="inp sm" data-e="title" value="${esc(l.t)}"></td>
         <td><input class="inp sm" data-e="section" value="${esc(l.sec || "")}" style="min-width:160px"></td>
@@ -210,7 +215,7 @@ async function content(box) {
     const R = Object.values(rows).sort((a, b) => a.q - b.q || a.n - b.n);
     if (!R.length) return;
     const ex = new Set(SL.LIB.lessons.map(l => l.id));
-    $("#upl", box).innerHTML = `<div class="card" style="padding:18px;margin-top:16px"><div class="row"><h3 style="font-size:18px">${R.length} сабақ жүктеуге дайын · ${CF.g}-сынып · ${SUBJ[CF.s]}</h3><span class="sp"></span><button class="btn ghost sm" id="upX">Бас тарту</button><button class="btn gold sm" id="upGo">Жүктеу</button></div>
+    $("#upl", box).innerHTML = `<div class="card" style="padding:18px;margin-top:16px"><div class="row"><h3 style="font-size:18px">${R.length} сабақ жүктеуге дайын · ${CF.g}-сынып · ${SUBJ[CF.s]}${CF.p ? " · " + esc((pubsOf(CF.g).find(([k]) => k === CF.p) || [])[1] || CF.p) : ""}</h3><span class="sp"></span><button class="btn ghost sm" id="upX">Бас тарту</button><button class="btn gold sm" id="upGo">Жүктеу</button></div>
       <p class="muted small" style="margin:6px 0 10px">Атауын тексеріп, қажет болса түзетіңіз. Бар сабақтың файлы жаңасымен ауыстырылады.</p>
       <div class="tbl-w"><table class="tbl"><tr><th>№</th><th>Атауы</th><th>HTML</th><th>ҚМЖ</th><th></th></tr>${R.map((r, i) => `<tr><td>${r.q}.${String(r.n).padStart(2, "0")}</td><td><input class="inp sm" data-t="${i}" value="${esc(r.title)}"></td><td>${r.html ? "✓" : "—"}</td><td>${r.kmzh ? "✓" : "—"}</td><td>${ex.has(r.id) ? `<span class="tag warn">жаңарту</span>` : `<span class="tag ok">жаңа</span>`}</td></tr>`).join("")}</table></div>
       <div class="prog" style="margin-top:12px"><i id="upP"></i></div><p class="muted small" id="upS" style="margin-top:6px"></p></div>`;
@@ -220,7 +225,7 @@ async function content(box) {
       $("#upGo", box).disabled = true; let done = 0; const tot = R.reduce((a, r) => a + !!r.html + !!r.kmzh, 0);
       try {
         for (const r of R) {
-          const base = `g${CF.g}/${CF.s}/${r.q}/${String(r.n).padStart(2, "0")}`, row = { id: r.id, grade: CF.g, subject: CF.s, quarter: r.q, n: r.n, title: r.title || `${r.n}-сабақ` };
+          const base = `${pDir()}${r.q}/${String(r.n).padStart(2, "0")}`, row = { id: r.id, grade: CF.g, subject: CF.s, pk: CF.p, quarter: r.q, n: r.n, title: r.title || `${r.n}-сабақ` };
           if (/Нәтиже/i.test(row.title)) row.kind = "result";
           if (r.html) { $("#upS", box).textContent = "Жүктелуде: " + r.html.name; await putFile(base + ".html", r.html, "text/html"); row.html_path = base + ".html"; row.html_size = r.html.size; $("#upP", box).style.width = (++done / tot * 100) + "%"; }
           if (r.kmzh) { $("#upS", box).textContent = "Жүктелуде: " + r.kmzh.name; await putFile(base + ".docx", r.kmzh, "application/vnd.openxmlformats-officedocument.wordprocessingml.document"); row.kmzh_path = base + ".docx"; $("#upP", box).style.width = (++done / tot * 100) + "%"; }
@@ -241,15 +246,15 @@ async function thumbOf(file) {
   return await new Promise(r => cv.toBlob(r, "image/webp", 0.82));
 }
 async function visuals(box) {
-  await SL.lib(true);
+  await Promise.all([SL.lib(true), SL.pub()]);
   const draw = () => {
-    const L = SL.LIB.lessons.filter(l => l.g === CF.g && l.s === CF.s), V = SL.LIB.visuals.filter(v => v.g === CF.g && v.s === CF.s);
+    const L = SL.LIB.lessons.filter(inCF), V = SL.LIB.visuals.filter(inCF);
     box.innerHTML = `<div class="toolbar">${gsPicker()}</div>
       <div class="drop" id="drop"><b>Көрнекіліктерді осында тастаңыз</b><span class="muted">Сурет (PNG, JPG, WEBP) немесе HTML көрнекілік. Файл атында <code>3т_№05</code> не <code>3т_05</code> болса, өз сабағына өзі байланады.</span>
         <div class="row" style="justify-content:center;margin-top:12px"><select class="inp sm" id="vL" style="max-width:340px"><option value="">Сабақ: файл атынан анықтау</option>${L.map(l => `<option value="${l.id}">${l.q}.${String(l.n).padStart(2, "0")} ${esc(l.t)}</option>`).join("")}</select>
         <label class="btn light sm">Файл таңдау<input type="file" id="fi" multiple accept="image/*,.html,.htm" hidden></label></div></div>
       <div id="upl"></div>
-      <div class="sec-h"><h3>${CF.g}-сынып · ${SUBJ[CF.s]}: ${V.length} көрнекілік</h3></div>
+      <div class="sec-h"><h3>${CF.g}-сынып · ${SUBJ[CF.s]}${CF.p ? " · " + esc((pubsOf(CF.g).find(([k]) => k === CF.p) || [])[1] || CF.p) : ""}: ${V.length} көрнекілік</h3></div>
       ${V.length ? `<div class="tbl-w"><table class="tbl"><tr><th>Атауы</th><th>Сабақ</th><th>Түрі</th><th></th></tr>${V.map(v => { const l = L.find(x => x.id === v.lesson); return `<tr data-v="${v.id}"><td><input class="inp sm" data-e="title" value="${esc(v.t)}"></td>
         <td><select class="inp sm" data-e="lesson_id"><option value="">—</option>${L.map(x => `<option value="${x.id}" ${x.id === v.lesson ? "selected" : ""}>${x.q}.${String(x.n).padStart(2, "0")} ${esc(x.t.slice(0, 40))}</option>`).join("")}</select></td>
         <td>${/html/.test(v.mime) ? `<span class="tag">HTML</span>` : `<span class="tag">сурет</span>`}</td><td><button class="btn danger xs" data-rm="${v.id}">${ICON.x}</button></td></tr>` }).join("")}</table></div>` : `<div class="empty"><h3>Көрнекілік әлі жоқ</h3></div>`}`;
@@ -281,14 +286,14 @@ async function visuals(box) {
           const l = fixed ? L.find(x => x.id === fixed) : p ? L.find(x => x.q === p.q && x.n === p.n) : null;
           const ext = isHtml ? "html" : (f.name.split(".").pop() || "png").toLowerCase();
           const key = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-          const path = `g${CF.g}/${CF.s}/vis/${l ? l.q + "-" + String(l.n).padStart(2, "0") + "-" : ""}${key}.${ext}`;
+          const path = `${pDir()}vis/${l ? l.q + "-" + String(l.n).padStart(2, "0") + "-" : ""}${key}.${ext}`;
           $("#upS", box).textContent = "Жүктелуде: " + f.name;
           await putFile(path, f, isHtml ? "text/html" : f.type);
           if (isImg) { try { await putFile(SL.thumbPath(path), await thumbOf(f), "image/webp") } catch (e) { } }
           let title = isHtml ? (await readTitle(f)).replace(/^Көрнекілік\s*[·:-]?\s*/i, "") : "";
           if (isHtml && /·/.test(title)) title = title.split("·").pop().replace(/^\s*№\d+\s*/, "").trim();
           if (!title) title = f.name.replace(/\.[^.]+$/, "").replace(/^Көрнекілік_?(Қ[ТӘ]_)?\d?т?_?№?\d*_?/i, "").replace(/_/g, " ").trim() || (l ? l.t : "Көрнекілік");
-          await rpc("admin_add_visual", { p_token: T(), p_row: { grade: CF.g, subject: CF.s, quarter: l ? l.q : "", lesson_id: l ? l.id : "", title, path, mime: isHtml ? "text/html" : f.type, size: f.size } });
+          await rpc("admin_add_visual", { p_token: T(), p_row: { grade: CF.g, subject: CF.s, pk: CF.p, quarter: l ? l.q : "", lesson_id: l ? l.id : "", title, path, mime: isHtml ? "text/html" : f.type, size: f.size } });
           $("#upP", box).style.width = (++i / files.length * 100) + "%";
         }
         toast(i + " көрнекілік жүктелді", "ok"); await SL.lib(true); SL.pub(true); draw();
