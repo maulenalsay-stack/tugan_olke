@@ -203,12 +203,15 @@ insert into sl_products(id, kind, grade, subject, publisher, pk, title, price, s
   ('g6-kt-ata','subject',6,'kt','Атамұра','ata','6-сынып · Қазақ тілі · Атамұра',3000,63),
   ('g6-ad-ata','subject',6,'ad','Атамұра','ata','6-сынып · Қазақ әдебиеті · Атамұра',3000,64),
   ('g7-kt-ata','subject',7,'kt','Атамұра','ata','7-сынып · Қазақ тілі · Атамұра',3000,73),
-  ('g7-ad-ata','subject',7,'ad','Атамұра','ata','7-сынып · Қазақ әдебиеті · Атамұра',3000,74)
+  ('g7-ad-ata','subject',7,'ad','Атамұра','ata','7-сынып · Қазақ әдебиеті · Атамұра',3000,74),
+  ('g8-kt-ata','subject',8,'kt','Атамұра','ata','8-сынып · Қазақ тілі · Атамұра',3000,83),
+  ('g8-ad-ata','subject',8,'ad','Атамұра','ata','8-сынып · Қазақ әдебиеті · Атамұра',3000,84)
 on conflict (id) do nothing;
 insert into sl_products(id, kind, title, descr, price, includes, sort) values
   ('b-g5-ata','bundle','5-сынып · екі пән · Атамұра','Қазақ тілі + Қазақ әдебиеті (Атамұра)',5000,'{g5-kt-ata,g5-ad-ata}',10),
   ('b-g6-ata','bundle','6-сынып · екі пән · Атамұра','Қазақ тілі + Қазақ әдебиеті (Атамұра)',5000,'{g6-kt-ata,g6-ad-ata}',11),
-  ('b-g7-ata','bundle','7-сынып · екі пән · Атамұра','Қазақ тілі + Қазақ әдебиеті (Атамұра)',5000,'{g7-kt-ata,g7-ad-ata}',12)
+  ('b-g7-ata','bundle','7-сынып · екі пән · Атамұра','Қазақ тілі + Қазақ әдебиеті (Атамұра)',5000,'{g7-kt-ata,g7-ad-ata}',12),
+  ('b-g8-ata','bundle','8-сынып · екі пән · Атамұра','Қазақ тілі + Қазақ әдебиеті (Атамұра)',5000,'{g8-kt-ata,g8-ad-ata}',13)
 on conflict (id) do nothing;
 -- Толық пакетке Атамұра да кіреді
 update sl_products set includes = includes || array['g5-kt-ata','g5-ad-ata'],
@@ -220,6 +223,9 @@ update sl_products set includes = includes || array['g6-kt-ata','g6-ad-ata'],
 update sl_products set includes = includes || array['g7-kt-ata','g7-ad-ata'],
        descr = 'Бес сыныптың екі пәні де + 5–7-сынып Атамұра (16 пән)'
  where id = 'b-all' and not ('g7-kt-ata' = any(includes));
+update sl_products set includes = includes || array['g8-kt-ata','g8-ad-ata'],
+       descr = 'Бес сыныптың екі пәні де + 5–8-сынып Атамұра (18 пән)'
+ where id = 'b-all' and not ('g8-kt-ata' = any(includes));
 
 -- ============================================================
 -- Көмекші функциялар (сырттан шақырылмайды)
