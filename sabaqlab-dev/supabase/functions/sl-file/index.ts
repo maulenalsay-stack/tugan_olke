@@ -30,7 +30,7 @@ Deno.serve(async (req) => {
     const seen = new Map<string, boolean>();
     const allowed: string[] = [];
     for (const p of paths) {
-      const pre = (p.match(/^g[5-9]\/(kt|ad)\//) || [""])[0];
+      const pre = (p.match(/^g(?:[5-9]|1[01])\/(kt|ad)\/(?:ata(?:-[a-z]+)?\/)?/) || [""])[0];
       if (!pre) continue;
       if (!seen.has(pre)) {
         const { error } = await sb.rpc("sl_file_check", { p_token: token, p_path: p, p_op: "thumb" });

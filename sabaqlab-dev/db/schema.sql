@@ -437,13 +437,13 @@ begin
     return jsonb_build_object('ok', true);
   end if;
   u := sl_uid(p_token); adm := sl_is_admin(u);
-  if p_path is null or p_path ~ '\.\.' or p_path !~ '^g[5-9]/(kt|ad)/[A-Za-z0-9._/-]+$' then raise exception 'BAD_INPUT'; end if;
+  if p_path is null or p_path ~ '\.\.' or p_path !~ '^g([5-9]|1[01])/(kt|ad)/[A-Za-z0-9._/-]+$' then raise exception 'BAD_INPUT'; end if;
   if p_op = 'put' or p_op = 'delete' then
     if not adm then raise exception 'ADMIN_ONLY'; end if;
     return jsonb_build_object('ok', true);
   end if;
   -- жол: g5/kt/... (негізгі баспа) немесе g5/kt/ata/... (Атамұра)
-  m := regexp_match(p_path, '^g([5-9])/(kt|ad)/(?:(ata)/)?');
+  m := regexp_match(p_path, '^g([5-9]|1[01])/(kt|ad)/(?:(ata(?:-[a-z]+)?)/)?');
   if not sl_has(u, m[1]::int, m[2], coalesce(m[3], '')) then raise exception 'FORBIDDEN'; end if;
   if p_op in ('get','download') then
     insert into sl_events(user_id, kind, ref) values (u, case when p_op = 'download' then 'download' else 'open' end, p_path);
