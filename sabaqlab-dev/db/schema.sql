@@ -342,7 +342,10 @@ language sql stable security definer set search_path = public as $$
         from sl_products where active and (ends_at is null or ends_at > now())), '[]'),
     'lessons', coalesce((select jsonb_agg(jsonb_build_object('id',l.id,'g',l.grade,'s',l.subject,'q',l.quarter,'n',l.n,
         't',l.title,'sec',l.section,'k',l.kind,'h',l.html_path is not null,'m',l.kmzh_path is not null,
-        'v',(select count(*) from sl_visuals v where v.lesson_id = l.id),'f',l.free,'fp',case when l.free then l.html_path end,'p',l.pk) order by l.grade, l.subject, l.quarter, l.n)
+        'v',(select count(*) from sl_visuals v where v.lesson_id = l.id),'f',l.free,'fp',case when l.free then l.html_path end,
+        'fk',case when l.free then l.kmzh_path end,
+        'fv',case when l.free then (select v.path from sl_visuals v where v.lesson_id = l.id order by v.id limit 1) end,
+        'p',l.pk) order by l.grade, l.subject, l.quarter, l.n)
         from sl_lessons l), '[]'),
     'visual_counts', coalesce((select jsonb_object_agg(grade || '-' || subject || case when pk <> '' then '-' || pk else '' end, c) from
         (select grade, subject, pk, count(*) c from sl_visuals group by 1,2,3) x), '{}')
@@ -427,7 +430,10 @@ create or replace function sl_file_check(p_token text, p_path text, p_op text) r
 language plpgsql security definer set search_path = public as $$
 declare u bigint; m text[]; adm boolean;
 begin
-  if p_op = 'get' and exists(select 1 from sl_lessons where free and html_path = p_path) then
+  -- тегін сабақ: слайд, ҚМЖ және көрнекілік тіркелусіз ашылады
+  if p_op in ('get','download') and (
+       exists(select 1 from sl_lessons where free and (html_path = p_path or kmzh_path = p_path))
+    or exists(select 1 from sl_visuals v join sl_lessons l on l.id = v.lesson_id where l.free and v.path = p_path)) then
     return jsonb_build_object('ok', true);
   end if;
   u := sl_uid(p_token); adm := sl_is_admin(u);
