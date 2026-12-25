@@ -15,10 +15,27 @@ async function rpc(fn, a) {
   return d;
 }
 let TOKEN;
+// Сабақтағы @font-face ережелері сайтта ортақ файл ретінде тұрса (fonts/<hash>.css),
+// файлдан алынып, орнына <style data-slf="hash"></style> белгісі қойылады (сайт ашқанда қайта салады).
+const FONT_BASE = process.env.SL_FONT_BASE || 'https://olimpiadkz.github.io/sabaqlab/fonts/';
+const FONT_OK = new Map();
+async function fontKnown(k) {
+  if (!FONT_OK.has(k)) FONT_OK.set(k, fetch(FONT_BASE + k + '.css', { method: 'HEAD' }).then(r => r.ok, () => false));
+  return FONT_OK.get(k);
+}
+async function stripFonts(file) {
+  const h = fs.readFileSync(file, 'utf8'), FF = /@font-face\s*\{[^}]*\}/g;
+  const m = h.match(/<style[^>]*>([\s\S]*?)<\/style>/);
+  if (!m || !m[1].includes('@font-face')) return Buffer.from(h);
+  const k = require('crypto').createHash('sha1').update(m[1].match(FF).join('\n')).digest('hex').slice(0, 10);
+  if (!(await fontKnown(k))) { console.warn('қаріп жиынтығы сайтта жоқ (' + k + '), қаріптер файлда қалады:', path.basename(file)); return Buffer.from(h); }
+  const body = m[1].replace(FF, '').replace(/^\n+/, '');
+  return Buffer.from(h.slice(0, m.index) + `<style data-slf="${k}"></style>\n` + m[0].replace(m[1], () => body) + h.slice(m.index + m[0].length));
+}
 async function put(p, file, mime) {
   const r0 = await fetch(`${api}/functions/v1/sl-file`, { method: 'POST', headers: H, body: JSON.stringify({ token: TOKEN, path: p, op: 'put' }) });
   const d = await r0.json(); if (!r0.ok) throw new Error('sl-file put: ' + d.message);
-  const r = await fetch(d.url, { method: 'PUT', headers: { 'x-upsert': 'true', 'Content-Type': mime }, body: fs.readFileSync(file) });
+  const r = await fetch(d.url, { method: 'PUT', headers: { 'x-upsert': 'true', 'Content-Type': mime }, body: Buffer.isBuffer(file) ? file : fs.readFileSync(file) });
   if (!r.ok) throw new Error('upload ' + p + ': ' + r.status + ' ' + await r.text());
 }
 const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
@@ -44,7 +61,7 @@ const titleOf = f => { const m = fs.readFileSync(f, 'utf8').slice(0, 5000).match
   let i = 0;
   for (const r of R) {
     const base = `g${G}/${r.subject}/${PKD}${r.quarter}/${pad(r.n)}`, row = { id: r.id, grade: G, subject: r.subject, pk: PK, quarter: r.quarter, n: r.n, section: secOf(r.subject, r.quarter, r.n) };
-    if (r.html) { await put(base + '.html', r.html, 'text/html'); row.html_path = base + '.html'; row.html_size = fs.statSync(r.html).size; row.title = titleOf(r.html).split(' · ')[0]; }
+    if (r.html) { const hb = await stripFonts(r.html); await put(base + '.html', hb, 'text/html'); row.html_path = base + '.html'; row.html_size = hb.length; row.title = titleOf(r.html).split(' · ')[0]; }
     if (r.docx) { await put(base + '.docx', r.docx, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'); row.kmzh_path = base + '.docx'; }
     if (!row.title) row.title = `${r.n}-сабақ`;
     if (/Нәтиже/i.test(row.title)) row.kind = 'result';
